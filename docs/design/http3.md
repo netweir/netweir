@@ -288,7 +288,14 @@ default preferences; Chrome's rules are
   ClientHello it sends at the origin's, made one connection after an
   alert with Happy Eyeballs and two without. A server that rejects ECH
   and sends configurations to retry with wasn't recorded with Happy
-  Eyeballs, and goes as without it. An
+  Eyeballs, and goes as without it. Under Happy Eyeballs, too, no
+  connection starts until the origin's HTTPS record has answered, or
+  `network.http.happy_eyeballs_resolution_delay` (25 ms) has passed
+  since its addresses did (the `happy-eyeballs` crate's
+  `move_on_without_timeout` and `move_on_with_timeout`), so a record
+  that answers in time gets the request from the start; without Happy
+  Eyeballs the origin's TCP connection starts at once and a record that
+  comes in meanwhile takes the request. An
   http URL isn't upgraded to https from a record. Firefox's
   `network.dns.upgrade_with_https_rr` is on, but
   `nsHttpChannel::MaybeUseHTTPSRRForUpgrade` skips the upgrade unless TRR

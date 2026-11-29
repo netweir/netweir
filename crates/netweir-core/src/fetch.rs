@@ -2625,7 +2625,22 @@ impl Fetcher {
                     _ => return self.over_tcp(request, order, sent, view).await,
                 }
             }
-            Way::Lookup(lookup) => {
+            Way::Lookup(lookup) => 'lookup: {
+                let mut found = Box::pin(routes.adopt_when_found(lookup));
+                // shortcut: the delay runs from here, not from the address
+                // answer; time it from that if a test ever needs to.
+                // Under Happy Eyeballs no connection starts until the HTTPS
+                // record has answered, or the resolution delay has passed
+                // since the addresses did (happy-eyeballs 2.0.0,
+                // move_on_without_timeout and move_on_with_timeout).
+                if routes.happy_eyeballs() {
+                    let delay = crate::h3::HAPPY_EYEBALLS_RESOLUTION_DELAY;
+                    match tokio::time::timeout(delay, &mut found).await {
+                        Ok(Some(route)) => break 'lookup route,
+                        Ok(None) => return self.over_tcp(request, order, sent, view).await,
+                        Err(_) => {}
+                    }
+                }
                 // The TCP connection starts now; records that come in while
                 // it's being made, and send the request over HTTP/3, take it
                 // (nsHttpTransaction::OnHTTPSRRAvailable). The connection
@@ -2641,7 +2656,7 @@ impl Fetcher {
                         Ok(Err(e)) => return self.after_failed(e, request, order, sent, view).await,
                         _ => return self.over_tcp(request, order, sent, view).await,
                     },
-                    route = routes.adopt_when_found(lookup) => route,
+                    route = &mut found => route,
                 };
                 match adopted {
                     // The connection being made is the record's own.

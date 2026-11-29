@@ -799,10 +799,10 @@ fn a_record_with_its_own_port_gets_the_ech_there() {
     let recorded = recorded();
     let firefox = &recorded.recordings[0];
     let (port, hellos) = hello_catcher();
-    // The origin's own port takes connections and never answers, so the
-    // record comes in while the origin's connection is still being made
-    // and takes the request (nsHttpTransaction::OnHTTPSRRAvailable). A
-    // closed port could refuse it first, before the record is in.
+    // The origin's own port takes connections and never answers. Under
+    // Happy Eyeballs Firefox waits for the HTTPS record (up to
+    // network.http.happy_eyeballs_resolution_delay after the addresses)
+    // before connecting anywhere, so nothing reaches it.
     let origin = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let origin_port = origin.local_addr().unwrap().port();
     let mut options = FetchOptions::new(Profile::named("firefox-161-macos").unwrap());
@@ -832,7 +832,11 @@ fn a_record_with_its_own_port_gets_the_ech_there() {
     let ours = hellos
         .recv_timeout(Duration::from_secs(5))
         .expect("a ClientHello at the record's port");
-    drop(origin);
+    origin.set_nonblocking(true).unwrap();
+    assert!(
+        origin.accept().is_err(),
+        "a connection to the origin's port"
+    );
     assert!(real_ech(&ours), "the record's ECH at its own port");
     assert_eq!(shape(&ours, false), shape(&firefox.outer, false));
 }

@@ -50,6 +50,12 @@ use crate::fetch::{FetchError, FetchErrorKind};
 /// limit.
 pub(crate) const RECORD_WAIT: Duration = Duration::from_secs(2);
 
+/// How long Firefox under Happy Eyeballs waits for an origin's HTTPS
+/// record after its addresses before connecting
+/// (network.http.happy_eyeballs_resolution_delay; happy-eyeballs 2.0.0's
+/// move_on_with_timeout).
+pub(crate) const HAPPY_EYEBALLS_RESOLUTION_DELAY: Duration = Duration::from_millis(25);
+
 /// What Safari 27.2 was seen doing on macOS, against the fingerprint
 /// server: Apple documents neither number.
 pub(crate) mod safari {
