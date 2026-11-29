@@ -2887,12 +2887,18 @@ async fn run(
             }
             !gone
         });
+        // Under Happy Eyeballs, a request held for the handshake whose
+        // caller has gone (TCP won it) isn't sent once connected.
+        if happy_eyeballs {
+            waiting.retain(|job| !job.head.is_closed());
+        }
         // Under Happy Eyeballs, an attempt given up before its handshake
         // is done goes without a word to the server (Abandon): Firefox
-        // 161.0 sent nothing more on one.
+        // 161.0 sent nothing more on one, a resumed one that had sent
+        // 0-RTT included.
         if happy_eyeballs
             && !accepting
-            && *state.borrow() == State::Connecting
+            && matches!(*state.borrow(), State::Connecting | State::ZeroRtt)
             && streams.is_empty()
             && waiting.is_empty()
         {

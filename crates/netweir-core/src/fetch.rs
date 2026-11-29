@@ -2934,11 +2934,17 @@ impl Fetcher {
                             }
                             Ok(Ok(v)) if fallback.as_ref().and_then(|f| f.1).is_none_or(|r| r == v) => {
                                 let (tcp, _) = fallback.expect("a backup is made from it");
-                                // shortcut: with Happy Eyeballs, Firefox 161.0
-                                // stopped a fresh attempt's QUIC once TCP was
-                                // up (one queued probe, then nothing); here it
-                                // goes on. What it does with a resumed 0-RTT
-                                // attempt wasn't recorded; port both once it is.
+                                // With Happy Eyeballs, the QUIC attempt TCP
+                                // beat is given up, fresh or resumed: Firefox
+                                // 161.0 sent nothing more on it, nor a
+                                // CONNECTION_CLOSE.
+                                // shortcut: a PTO probe Firefox had queued as
+                                // TCP came up still went out; this drops it
+                                // too. Follow it if a recording shows a peer
+                                // that tells the two apart.
+                                if !self.again.records {
+                                    routes.abandon(&route, &host);
+                                }
                                 let done = dispatch(tcp, order, sent, view).await;
                                 if done.is_ok() {
                                     routes.tcp_answered(&route, &host);

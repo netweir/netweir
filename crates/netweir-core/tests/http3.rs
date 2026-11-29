@@ -859,9 +859,7 @@ async fn with_happy_eyeballs_a_request_rides_the_attempts_tcp_connection() {
     // Recorded from Firefox 161.0 with Happy Eyeballs, an h3 alternative
     // whose QUIC went unanswered: the request went over the attempt's TCP
     // connection, which offered compress_certificate, with no restart.
-    // (Its QUIC attempt, a fresh one, stopped once TCP was up; this one is
-    // resumed, a case that wasn't recorded, so its datagrams aren't
-    // counted.)
+    // (What its QUIC attempt sent after is the next test's.)
     let h3 = Server::start_h3(0, None).await.unwrap();
     let tcp = Server::start().await.unwrap();
     let slow = slow_tcp(tcp.port, Duration::ZERO, Duration::from_millis(1000)).await;
@@ -888,6 +886,50 @@ async fn with_happy_eyeballs_a_request_rides_the_attempts_tcp_connection() {
         "{:?}",
         capture.client_hello.extensions
     );
+}
+
+#[tokio::test]
+async fn with_happy_eyeballs_quic_that_loses_to_tcp_is_given_up() {
+    // Recorded from Firefox 161.0 with Happy Eyeballs: a resumed attempt
+    // whose server was held back, so TCP won, sent its first flight (two
+    // Initials and a 0-RTT packet) and nothing after, not even a
+    // CONNECTION_CLOSE; nor did the attempts that raced it. Here QUIC is
+    // blocked once the session ticket is in hand, for a session without
+    // early data and for one with it.
+    for early in [false, true] {
+        let h3 = match early {
+            true => Server::start_h3_early(0, None, None).await,
+            false => Server::start_h3(0, None).await,
+        }
+        .unwrap();
+        let tcp = Server::start().await.unwrap();
+        let udp = relay(Some(h3.port)).await;
+        let origin = format!("https://localhost:{}", tcp.port);
+        let plain = format!("{origin}/");
+        let fetcher = fetcher();
+        fetcher
+            .get(
+                &offering(&origin, &format!("h3=\"127.0.0.1:{}\"", udp.port)),
+                &[],
+            )
+            .await
+            .unwrap();
+        until_http3(&fetcher, &plain).await;
+        fetcher.close_http3().await;
+        udp.drop.store(true, Ordering::Relaxed);
+        let seen = udp.seen.load(Ordering::Relaxed);
+        let response = fetcher.get(&plain, &[]).await.unwrap();
+        assert_eq!(response.version, "HTTP/2", "early data {early}");
+        let after = udp.seen.load(Ordering::Relaxed);
+        assert!(after > seen, "QUIC was tried, early data {early}");
+        // Well past the attempt's first PTO.
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        assert_eq!(
+            udp.seen.load(Ordering::Relaxed),
+            after,
+            "QUIC went on after TCP won, early data {early}"
+        );
+    }
 }
 
 #[tokio::test]

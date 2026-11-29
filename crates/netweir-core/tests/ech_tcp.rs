@@ -626,6 +626,48 @@ fn ech_is_accepted_after_a_hello_retry_request() {
 }
 
 #[test]
+fn a_rejected_ech_is_tried_again_once_with_the_servers_configurations() {
+    // Recorded from Firefox 161.0, with Happy Eyeballs and without: a
+    // server whose key isn't the record's rejected ECH and sent its own
+    // configuration; Firefox made one more connection, with it, which
+    // the server accepted and answered, and nothing else. (A second
+    // request did the same again: the configuration isn't kept.)
+    let recorded = recorded();
+    let firefox = &recorded.recordings[0];
+    let (server, accepted) = ech_server(&recorded.private, &firefox.config_list[2..], None);
+    let (port, hellos) = hello_relay(server);
+    // The record's configuration names a key the server doesn't hold.
+    let mut stale = firefox.config_list.clone();
+    stale[6] ^= 0xff;
+    let fetcher = fetcher("firefox-161-macos", "origin.test", port, Some(&stale));
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let config_id = |hello: &[u8]| {
+        let p = parts(&hello[4..]).unwrap();
+        p.extensions.into_iter().find(|(k, _)| *k == ECH).unwrap().1[5]
+    };
+    for _ in 0..2 {
+        let answer = runtime.block_on(fetcher.get(&format!("https://origin.test:{port}/"), &[]));
+        assert_eq!(answer.expect("answered").status, 200);
+        // Both handshakes finish on the server, the first with ECH
+        // rejected (the client ends it with ech_required once it's done),
+        // as the server saw Firefox's.
+        let mut seen = Vec::new();
+        while let Ok(a) = accepted.recv_timeout(Duration::from_millis(500)) {
+            seen.push(a.ech);
+        }
+        assert_eq!(seen, [false, true]);
+        let first = hellos.recv_timeout(Duration::from_secs(5)).unwrap();
+        let second = hellos.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(config_id(&first), stale[6]);
+        assert_eq!(config_id(&second), firefox.config_list[6]);
+        assert!(
+            hellos.recv_timeout(Duration::from_millis(500)).is_err(),
+            "a third connection"
+        );
+    }
+}
+
+#[test]
 fn ech_grease_on_a_resumption_is_as_long_as_nss_makes_it() {
     // Without a record the hello carries ECH GREASE; once a session is
     // in, the next one resumes it, with a pre_shared_key the GREASE

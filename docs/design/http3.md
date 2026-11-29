@@ -113,8 +113,8 @@ loop driving neqo, which is Netweir's and not Firefox's socket thread.
   the race does to a resumed connection's first request is followed (see
   0-RTT below), and what it does to a failed connection from an HTTPS
   record (see HTTPS records above), to an `h2` alternative (see
-  Alt-Svc), and to a TCP connection racing an `h3` one. A server that
-  rejects ECH wasn't recorded with it.
+  Alt-Svc), to a TCP connection racing an `h3` one, and to the QUIC
+  attempt that TCP beats.
 
 - Images. Firefox gives an image Priority `u=4, i` or `u=5, i` depending on
   the page's layout; the profile sends `u=4, i`, as Firefox did over TCP.
@@ -286,9 +286,11 @@ default preferences; Chrome's rules are
   nor on the one an alert ended. A record with a port of its own went
   the same way: Firefox 161.0 sent its ECH to that port, with the
   ClientHello it sends at the origin's, made one connection after an
-  alert with Happy Eyeballs and two without. A server that rejects ECH
-  and sends configurations to retry with wasn't recorded with Happy
-  Eyeballs, and goes as without it. Under Happy Eyeballs, too, no
+  alert with Happy Eyeballs and two without. A server that rejected ECH
+  and sent its configuration to retry with got one more connection from
+  Firefox 161.0, with it, with Happy Eyeballs and without, and the next
+  request did the same again: the configuration isn't kept. Under Happy
+  Eyeballs, too, no
   connection starts until the origin's HTTPS record has answered, or
   `network.http.happy_eyeballs_resolution_delay` (25 ms) has passed
   since its addresses did (the `happy-eyeballs` crate's
@@ -368,8 +370,16 @@ default preferences; Chrome's rules are
   happy_eyeballs`. That attempt's QUIC, a fresh one, sent only the probe
   it had queued once TCP was up, and nothing after (2 datagrams, then 2
   at its first PTO; without Happy Eyeballs it kept probing for seconds).
-  The fetcher's goes on, and what Firefox does with a resumed 0-RTT
-  attempt that loses to TCP wasn't recorded. The HTTP/3 connection keeps going for the next
+  A resumed attempt that could send 0-RTT, whose server was held back
+  so TCP won, sent its first flight (two Initials and a 0-RTT packet with
+  its control and QPACK streams) and nothing more, not even a
+  CONNECTION_CLOSE, and nor did the attempts racing it to the other
+  address; the next request made a fresh one, not resumed. So under
+  `[http3] happy_eyeballs` the fetcher gives up the attempt TCP beats,
+  fresh or resumed, without a word to the server, and a request held for
+  its handshake isn't sent on it. One difference: a probe Firefox had
+  already queued when TCP came up still went out, and the fetcher's
+  doesn't. Without Happy Eyeballs the HTTP/3 connection keeps going for the next
   requests. A request whose HTTP/3 fails goes to TCP the same way, as a
   retry. A TCP connection that never connects leaves the request to
   HTTP/3.
