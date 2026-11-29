@@ -112,8 +112,9 @@ loop driving neqo, which is Netweir's and not Firefox's socket thread.
   and race TCP on the backup timer, as Firefox did before it. Only what
   the race does to a resumed connection's first request is followed (see
   0-RTT below), and what it does to a failed connection from an HTTPS
-  record (see HTTPS records above). A server that rejects ECH, and `h2`
-  alternatives, weren't recorded with it.
+  record (see HTTPS records above), to an `h2` alternative (see
+  Alt-Svc), and to a TCP connection racing an `h3` one. A server that
+  rejects ECH wasn't recorded with it.
 
 - Images. Firefox gives an image Priority `u=4, i` or `u=5, i` depending on
   the page's layout; the profile sends `u=4, i`, as Firefox did over TCP.
@@ -282,9 +283,12 @@ default preferences; Chrome's rules are
   `network.http.happy_eyeballs_connection_attempt_delay` (50 ms) is up.
   Firefox 161.0 made ten such pairs for a fast fallback whose TCP was
   reset each time, and nothing more on any of the ten QUIC connections,
-  nor on the one an alert ended. A server that rejects ECH and sends
-  configurations to retry with, and `h2` alternatives, weren't recorded
-  with Happy Eyeballs, and go as without it. An
+  nor on the one an alert ended. A record with a port of its own went
+  the same way: Firefox 161.0 sent its ECH to that port, with the
+  ClientHello it sends at the origin's, made one connection after an
+  alert with Happy Eyeballs and two without. A server that rejects ECH
+  and sends configurations to retry with wasn't recorded with Happy
+  Eyeballs, and goes as without it. An
   http URL isn't upgraded to https from a record. Firefox's
   `network.dns.upgrade_with_https_rr` is on, but
   `nsHttpChannel::MaybeUseHTTPSRRForUpgrade` skips the upgrade unless TRR
@@ -303,6 +307,16 @@ default preferences; Chrome's rules are
   `compress_certificate`. A handshake the alternative refuses with an
   alert ends the request there. An `h3`
   alternative comes first (`AltSvcCache::GetAltServiceMapping`).
+  With Happy Eyeballs (`[http3] happy_eyeballs`) an `h2` alternative is
+  never connected to. `BuildHashKey` leaves the routed host out of the
+  key then, so the alternative's matches the origin's, and
+  `AltSvcMapping::ProcessHeader` skips validation on the match
+  (`network.http.skip_alt_svc_validation_on_https_rr`; Gecko's comment
+  cites bug 2051272, validation that can't complete under Happy
+  Eyeballs). Firefox 161.0 took the alternative at once, with no
+  connection to it, and sent the origin's next requests to the origin,
+  each with `Alt-Used` naming the alternative. The fetcher does the
+  same.
 - Proving it. As `AltSvcCache::UpdateAltServiceMapping` does, the
   fetcher connects to a new alternative at once, with no request, and
   only uses it once that connection is up with a certificate that checks
@@ -340,7 +354,15 @@ default preferences; Chrome's rules are
   the backup's waits in its own entry, unused. Recorded from Firefox
   160.0.1 with `network.http.http3.alt-svc-mapping-for-testing` and an
   alternative whose QUIC went unanswered: two TCP connections, the
-  answer on the second. The HTTP/3 connection keeps going for the next
+  answer on the second; Firefox 161.0 without Happy Eyeballs did the
+  same. With Happy Eyeballs, Firefox 161.0 made no restart: the request
+  went over the attempt's own TCP connection, which offered
+  `compress_certificate`, and the fetcher does that under `[http3]
+  happy_eyeballs`. That attempt's QUIC, a fresh one, sent only the probe
+  it had queued once TCP was up, and nothing after (2 datagrams, then 2
+  at its first PTO; without Happy Eyeballs it kept probing for seconds).
+  The fetcher's goes on, and what Firefox does with a resumed 0-RTT
+  attempt that loses to TCP wasn't recorded. The HTTP/3 connection keeps going for the next
   requests. A request whose HTTP/3 fails goes to TCP the same way, as a
   retry. A TCP connection that never connects leaves the request to
   HTTP/3.

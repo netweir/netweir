@@ -685,6 +685,10 @@ async fn alt_svc_clear_and_max_age_are_honoured() {
 
 #[tokio::test]
 async fn a_network_that_drops_udp_falls_back_to_tcp_and_stops_trying_http3() {
+    // Without Happy Eyeballs, whose QUIC keeps trying until neqo's idle
+    // timeout. With it, Firefox 161.0 dropped the attempt once TCP was up
+    // and made a new one for the next request, so nothing timed out to
+    // rule HTTP/3 out (with_happy_eyeballs_a_request_rides_the_attempts_tcp_connection).
     let h3 = Server::start_h3(0, None).await.unwrap();
     let tcp = Server::start().await.unwrap();
     let origin = format!("https://localhost:{}", tcp.port);
@@ -693,13 +697,13 @@ async fn a_network_that_drops_udp_falls_back_to_tcp_and_stops_trying_http3() {
     let offer = offering(&origin, &format!("h3=\"127.0.0.1:{}\"", udp.port));
 
     // An alternative proved while UDP got through...
-    let proved = fetcher();
+    let proved = fetcher_with(without_happy_eyeballs(PROFILE));
     proved.get(&offer, &[]).await.unwrap();
     until_http3(&proved, &plain).await;
     proved.close_http3().await;
     // ...and another learnt as UDP stops getting through.
     udp.drop.store(true, Ordering::Relaxed);
-    let learning = fetcher();
+    let learning = fetcher_with(without_happy_eyeballs(PROFILE));
     let before = udp.seen.load(Ordering::Relaxed);
     assert_eq!(learning.get(&offer, &[]).await.unwrap().version, "HTTP/2");
 
@@ -819,14 +823,15 @@ async fn a_request_that_moves_to_tcp_goes_as_a_retry() {
     // (FallbackTransaction) offered compress_certificate; once it was up
     // the request was restarted on the direct route (IS_RETRY) and went
     // over a connection of its own, without it, the backup's waiting in
-    // an entry of its own.
+    // an entry of its own. Firefox 161.0 did the same without Happy
+    // Eyeballs.
     let h3 = Server::start_h3(0, None).await.unwrap();
     let tcp = Server::start().await.unwrap();
     let slow = slow_tcp(tcp.port, Duration::ZERO, Duration::from_millis(1000)).await;
     let udp = relay(Some(h3.port)).await;
     let origin = format!("https://localhost:{slow}");
     let plain = format!("{origin}/");
-    let fetcher = fetcher();
+    let fetcher = fetcher_with(without_happy_eyeballs(PROFILE));
     fetcher
         .get(
             &offering(&origin, &format!("h3=\"127.0.0.1:{}\"", udp.port)),
@@ -850,6 +855,42 @@ async fn a_request_that_moves_to_tcp_goes_as_a_retry() {
 }
 
 #[tokio::test]
+async fn with_happy_eyeballs_a_request_rides_the_attempts_tcp_connection() {
+    // Recorded from Firefox 161.0 with Happy Eyeballs, an h3 alternative
+    // whose QUIC went unanswered: the request went over the attempt's TCP
+    // connection, which offered compress_certificate, with no restart.
+    // (Its QUIC attempt, a fresh one, stopped once TCP was up; this one is
+    // resumed, a case that wasn't recorded, so its datagrams aren't
+    // counted.)
+    let h3 = Server::start_h3(0, None).await.unwrap();
+    let tcp = Server::start().await.unwrap();
+    let slow = slow_tcp(tcp.port, Duration::ZERO, Duration::from_millis(1000)).await;
+    let udp = relay(Some(h3.port)).await;
+    let origin = format!("https://localhost:{slow}");
+    let plain = format!("{origin}/");
+    let fetcher = fetcher();
+    fetcher
+        .get(
+            &offering(&origin, &format!("h3=\"127.0.0.1:{}\"", udp.port)),
+            &[],
+        )
+        .await
+        .unwrap();
+    until_http3(&fetcher, &plain).await;
+    fetcher.close_http3().await;
+    udp.drop.store(true, Ordering::Relaxed);
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+    let response = fetcher.get(&plain, &[]).await.unwrap();
+    assert_eq!(response.version, "HTTP/2");
+    let capture: Capture = serde_json::from_slice(&response.body).unwrap();
+    assert!(
+        capture.client_hello.extensions.contains(&27),
+        "{:?}",
+        capture.client_hello.extensions
+    );
+}
+
+#[tokio::test]
 async fn the_tcp_connection_that_loses_a_race_is_left_to_itself() {
     // As above, TCP takes 1.5 s to connect and a resumed QUIC handshake
     // about 300 ms, and each TCP connection lasts 1.5 s once made. Once
@@ -859,7 +900,8 @@ async fn the_tcp_connection_that_loses_a_race_is_left_to_itself() {
     // a request that moves to TCP is restarted on the direct route
     // (nsHttpTransaction::Restart), which isn't. Recorded from Firefox
     // 160.0.1 for #436: the request went over a new connection, without
-    // compress_certificate, beside a backup that had connected.
+    // compress_certificate, beside a backup that had connected. That was
+    // without Happy Eyeballs, and so is this.
     let h3 = Server::start_h3(0, None).await.unwrap();
     let tcp = Server::start().await.unwrap();
     let slow = slow_tcp(
@@ -871,7 +913,7 @@ async fn the_tcp_connection_that_loses_a_race_is_left_to_itself() {
     let udp = slow_relay(Some(h3.port), Duration::from_millis(150)).await;
     let origin = format!("https://localhost:{slow}");
     let plain = format!("{origin}/");
-    let fetcher = fetcher();
+    let fetcher = fetcher_with(without_happy_eyeballs(PROFILE));
     fetcher
         .get(
             &offering(&origin, &format!("h3=\"127.0.0.1:{}\"", udp.port)),
@@ -1006,12 +1048,14 @@ async fn an_alternative_on_a_port_firefox_bans_is_never_tried() {
 
 #[tokio::test]
 async fn an_h2_alternative_carries_the_origins_requests_once_proved() {
+    // Without Happy Eyeballs: with it, Firefox 161.0 never connects to an
+    // h2 alternative (tls_retry.rs, with_happy_eyeballs_an_h2_alternative_only_names_itself).
     // Firefox follows `h2` alternatives too: proved by a TLS connection,
     // then the origin's requests go to them over HTTP/2, with Alt-Used.
     // The origin has no port in its URL, so its name is given here.
     let origin_server = Server::start().await.unwrap();
     let mut alternative = Server::start().await.unwrap();
-    let mut options = FetchOptions::new(Profile::named(PROFILE).unwrap());
+    let mut options = FetchOptions::new(without_happy_eyeballs(PROFILE));
     options.verify_certificates = false;
     options.resolve = vec![
         (
@@ -1052,12 +1096,14 @@ async fn an_h2_alternative_carries_the_origins_requests_once_proved() {
 
 #[tokio::test]
 async fn an_h2_alternative_that_doesnt_agree_on_http2_is_never_used() {
+    // Without Happy Eyeballs: with it, Firefox 161.0 never connects to an
+    // h2 alternative (tls_retry.rs, with_happy_eyeballs_an_h2_alternative_only_names_itself).
     // AltSvcTransaction::MaybeValidate insists the connection agreed on
     // HTTP/2: one that only speaks HTTP/1.1 stays unproved, and the
     // origin keeps its requests.
     let origin_server = Server::start().await.unwrap();
     let alternative = Server::start_http1(0).await.unwrap();
-    let mut options = FetchOptions::new(Profile::named(PROFILE).unwrap());
+    let mut options = FetchOptions::new(without_happy_eyeballs(PROFILE));
     options.verify_certificates = false;
     options.resolve = vec![
         (
@@ -1085,13 +1131,15 @@ async fn an_h2_alternative_that_doesnt_agree_on_http2_is_never_used() {
 
 #[tokio::test]
 async fn an_origin_with_a_port_can_have_its_http2_sent_to_another() {
+    // Without Happy Eyeballs: with it, Firefox 161.0 never connects to an
+    // h2 alternative (tls_retry.rs, with_happy_eyeballs_an_h2_alternative_only_names_itself).
     // Firefox routes an origin whose URL names a port as any other: the
     // connection goes to the alternative's port, the request is for the
     // origin, port and all.
     let origin_server = Server::start().await.unwrap();
     let mut alternative = Server::start().await.unwrap();
     let origin = format!("https://localhost:{}", origin_server.port);
-    let fetcher = fetcher();
+    let fetcher = fetcher_with(without_happy_eyeballs(PROFILE));
     let to = format!("localhost:{}", alternative.port);
     fetcher
         .get(

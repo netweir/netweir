@@ -311,6 +311,18 @@ async fn a_failed_handshake_with_ech_goes_through_the_records_alpns() {
     retried_as_firefox(&made);
 }
 
+/// The same with Happy Eyeballs: Firefox 161.0 made one connection to the
+/// record's own port, with ECH, and stopped at the alert, as a record
+/// with the origin's port does (HappyEyeballsConnectionAttempt resolves
+/// the record, and PrepareConnInfoForRetry never runs).
+#[cfg(feature = "http3")]
+#[tokio::test]
+async fn with_happy_eyeballs_a_record_with_its_own_port_is_not_tried_again() {
+    let params = [(1, b"\x02h2\x08http/1.1".to_vec()), (5, ech_config_list())];
+    let made = once_the_record_is_in(&params, Place::OwnPort, firefox(true), Then::Alert).await;
+    assert_eq!(made.len(), 1);
+}
+
 /// Firefox 160.0.1's three connections for `. alpn=h2,http/1.1 ech=...`
 /// with the origin's port: the record keeps the origin's host and port,
 /// so nsHttpConnectionInfo gives it no routed host, and
@@ -439,11 +451,13 @@ async fn after_fast_fallback(
     }
 }
 
-/// An `h2` alternative whose handshake is reset: Firefox 160.0.1 made the
-/// request again on the direct route, the origin's, without Alt-Used and
-/// with IS_RETRY (nsHttpTransaction::Restart), so its connection to the
-/// origin left compress_certificate out. The alternative's connection had
-/// it.
+/// An `h2` alternative whose handshake is reset, without Happy Eyeballs:
+/// Firefox 160.0.1 made the request again on the direct route, the
+/// origin's, without Alt-Used and with IS_RETRY
+/// (nsHttpTransaction::Restart), so its connection to the origin left
+/// compress_certificate out. The alternative's connection had it.
+/// Firefox 161.0 without Happy Eyeballs proved the alternative and made
+/// the origin's connection again without compress_certificate too.
 #[cfg(feature = "http3")]
 #[tokio::test]
 async fn a_reset_h2_alternative_goes_on_at_the_origin_as_a_retry() {
@@ -463,7 +477,7 @@ async fn a_reset_h2_alternative_goes_on_at_the_origin_as_a_retry() {
         _ => Then::Reset,
     })
     .await;
-    let mut options = FetchOptions::new(Profile::named("firefox-160-macos").unwrap());
+    let mut options = FetchOptions::new(firefox(false));
     options.verify_certificates = false;
     options.resolve = vec![
         ("origin.test".into(), ([127, 0, 0, 1], origin).into()),
@@ -501,4 +515,44 @@ async fn a_reset_h2_alternative_goes_on_at_the_origin_as_a_retry() {
         assert!(!capture.headers.iter().any(|(k, _)| k == "alt-used"));
         return;
     }
+}
+
+/// An `h2` alternative under Happy Eyeballs: its hash key is the origin's
+/// (BuildHashKey leaves the routed host out), so Firefox 161.0 took it
+/// without validating it (AltSvcMapping::ProcessHeader, bug 2051272) and
+/// never connected to it. The origin's next requests went to the origin,
+/// with `Alt-Used` naming the alternative.
+#[cfg(feature = "http3")]
+#[tokio::test]
+async fn with_happy_eyeballs_an_h2_alternative_only_names_itself() {
+    let origin_server = Server::start().await.unwrap();
+    let to_origin = origin_server.port;
+    let (origin, _) = front(move |_| Then::Relay(to_origin)).await;
+    let (alt, alt_hellos) = front(|_| Then::Reset).await;
+    let mut options = FetchOptions::new(firefox(true));
+    options.verify_certificates = false;
+    options.resolve = vec![
+        ("origin.test".into(), ([127, 0, 0, 1], origin).into()),
+        ("alt.test".into(), ([127, 0, 0, 1], alt).into()),
+    ];
+    let fetcher = Fetcher::new(options).unwrap();
+    let offer = format!("h2%3D%22alt.test%3A{alt}%22");
+    fetcher
+        .get(&format!("https://origin.test/?alt-svc={offer}"), &[])
+        .await
+        .unwrap();
+    for _ in 0..3 {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let response = fetcher.get("https://origin.test/", &[]).await.unwrap();
+        let capture: netweir_fingerprint::Capture = serde_json::from_slice(&response.body).unwrap();
+        let used = capture.headers.iter().find(|(k, _)| k == "alt-used");
+        assert_eq!(
+            used.map(|(_, v)| v.as_str()),
+            Some(format!("alt.test:{alt}").as_str())
+        );
+    }
+    assert!(
+        alt_hellos.lock().unwrap().is_empty(),
+        "a connection to the alternative"
+    );
 }
