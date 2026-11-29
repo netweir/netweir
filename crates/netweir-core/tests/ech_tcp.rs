@@ -799,10 +799,12 @@ fn a_record_with_its_own_port_gets_the_ech_there() {
     let recorded = recorded();
     let firefox = &recorded.recordings[0];
     let (port, hellos) = hello_catcher();
-    // Nothing listens at the origin's own port.
+    // The origin's own port takes connections and never answers, so the
+    // record comes in while the origin's connection is still being made
+    // and takes the request (nsHttpTransaction::OnHTTPSRRAvailable). A
+    // closed port could refuse it first, before the record is in.
     let origin = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let origin_port = origin.local_addr().unwrap().port();
-    drop(origin);
     let mut options = FetchOptions::new(Profile::named("firefox-161-macos").unwrap());
     options.verify_certificates = false;
     options.resolve = vec![("origin.test".into(), ([127, 0, 0, 1], origin_port).into())];
@@ -823,10 +825,14 @@ fn a_record_with_its_own_port_gets_the_ech_there() {
     options.https_records.insert(owner, record);
     let fetcher = Fetcher::new(options).unwrap();
     let runtime = tokio::runtime::Runtime::new().unwrap();
-    let _ = runtime.block_on(fetcher.get(&format!("https://origin.test:{origin_port}/"), &[]));
+    let url = format!("https://origin.test:{origin_port}/");
+    let _ = runtime.block_on(async {
+        tokio::time::timeout(Duration::from_secs(5), fetcher.get(&url, &[])).await
+    });
     let ours = hellos
         .recv_timeout(Duration::from_secs(5))
         .expect("a ClientHello at the record's port");
+    drop(origin);
     assert!(real_ech(&ours), "the record's ECH at its own port");
     assert_eq!(shape(&ours, false), shape(&firefox.outer, false));
 }
