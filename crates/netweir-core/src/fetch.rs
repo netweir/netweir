@@ -64,7 +64,8 @@ pub struct FetchOptions {
     pub resolve: Vec<(String, std::net::SocketAddr)>,
     /// Answers to HTTPS record queries by query name, as the raw DNS
     /// responses the system's resolver would give, in place of asking it:
-    /// for tests.
+    /// for tests. An entry under the empty name holds a delay before any
+    /// answer, in milliseconds as text, as a slow resolver.
     #[doc(hidden)]
     pub https_records: HashMap<String, Vec<u8>>,
     /// Certificates (DER) taken as if a root store bundled them, for
@@ -2653,6 +2654,14 @@ impl Fetcher {
                 let adopted = tokio::select! {
                     biased;
                     made = &mut connecting => match made {
+                        // Under Happy Eyeballs a failed attempt fails the
+                        // connection only once no DNS query is left
+                        // (happy-eyeballs, HappyEyeballs::failed): the
+                        // record may yet give a route.
+                        Ok(Err(e)) if routes.happy_eyeballs() => match found.await {
+                            Some(route) => break 'lookup route,
+                            None => return self.after_failed(e, request, order, sent, view).await,
+                        },
                         Ok(Err(e)) => return self.after_failed(e, request, order, sent, view).await,
                         _ => return self.over_tcp(request, order, sent, view).await,
                     },
@@ -2972,7 +2981,11 @@ impl Fetcher {
                                     restart = Some(tcp);
                                     break false;
                                 }
-                                let after = from.after(from.attempts + 2);
+                                // The move to the backup's route takes HTTP/3's
+                                // place in max-attempts, one restart, as
+                                // HTTP/3 failing would (nsHttpTransaction::
+                                // Restart): the backup isn't a restart.
+                                let after = from.after(from.attempts + 1);
                                 let going = Going {
                                     fetcher: self,
                                     routes: &routes,
@@ -2986,7 +2999,7 @@ impl Fetcher {
                                             .await
                                     }
                                     None => {
-                                        let left = self.again.attempts.saturating_sub(2);
+                                        let left = self.again.attempts.saturating_sub(from.attempts + 1);
                                         dispatch_again(tcp, order, sent, view, &self.again, true, left)
                                             .await
                                     }

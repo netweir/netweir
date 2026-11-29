@@ -111,6 +111,11 @@ fn server(ech: bool, slow: Duration) -> (u16, Arc<Mutex<Seen>>) {
 /// A Fetcher with the Firefox profile whose origin.test has one HTTPS
 /// record: h3 at `port`, with the ECH configuration no server holds.
 fn fetcher(port: u16) -> Fetcher {
+    fetcher_answering_after(port, None)
+}
+
+/// The same, with the record answered `after` milliseconds late, if so.
+fn fetcher_answering_after(port: u16, after: Option<u64>) -> Fetcher {
     let record = netweir_core::https_answer(
         "origin.test",
         &[(
@@ -128,6 +133,11 @@ fn fetcher(port: u16) -> Fetcher {
     options.verify_certificates = false;
     options.resolve = vec![("origin.test".into(), ([127, 0, 0, 1], port).into())];
     options.https_records.insert("origin.test".into(), record);
+    if let Some(after) = after {
+        options
+            .https_records
+            .insert(String::new(), after.to_string().into_bytes());
+    }
     Fetcher::new(options).unwrap()
 }
 
@@ -148,6 +158,24 @@ async fn a_rejection_after_the_fast_fallback_timer_is_tried_again_once() {
     // fast-fallback timer: still one connection again, with the
     // configurations, and none beside it.
     retries_with_the_servers_configurations(Duration::from_millis(40)).await;
+}
+
+#[tokio::test]
+async fn a_record_slower_than_the_resolution_delay_still_takes_the_request() {
+    // Under Happy Eyeballs the origin's TCP connection starts once the
+    // resolution delay (25 ms) is over. Nothing listens there, so it's
+    // refused, but Firefox fails the request only once no DNS query is
+    // left (happy-eyeballs, HappyEyeballs::failed): the record, in 150 ms,
+    // sends it over HTTP/3, so the first fetch answers.
+    let (port, _) = server(true, Duration::ZERO);
+    let answer = tokio::time::timeout(
+        Duration::from_secs(5),
+        fetcher_answering_after(port, Some(150)).get("https://origin.test/", &[]),
+    )
+    .await
+    .expect("an answer in time")
+    .expect("the record's route, not the refused origin");
+    assert_eq!(answer.version, "HTTP/3");
 }
 
 /// A request to a server that rejects ECH and sends configurations to

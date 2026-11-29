@@ -62,8 +62,15 @@ pub(crate) type Seam = HashMap<String, Vec<u8>>;
 /// on this OS. None: no query on this OS or for this host, or it failed.
 pub(crate) async fn query(host: &str, port: u16, seam: Option<&Seam>) -> Option<Records> {
     let qname = qname(host, port)?;
-    // A given answer is in at once, as a cached one would be.
+    // A given answer is in at once, as a cached one would be, unless the
+    // empty name holds a delay in milliseconds, as a slow resolver.
     if let Some(seam) = seam {
+        if let Some(ms) = seam
+            .get("")
+            .and_then(|d| std::str::from_utf8(d).ok()?.parse().ok())
+        {
+            tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+        }
         return resolve(&qname, Some(seam));
     }
     tokio::task::spawn_blocking(move || {

@@ -1454,10 +1454,10 @@ async fn a_failed_tcp_record_goes_on_to_an_h3_record() {
     }
 }
 
-/// A UDP port on 127.0.0.1 that answers every QUIC Initial with a
-/// Version Negotiation packet offering only a reserved version, so the
-/// handshake fails at once.
-async fn version_negotiation() -> u16 {
+/// A UDP port on 127.0.0.1 that answers every QUIC Initial, `after` it
+/// came, with a Version Negotiation packet offering only a reserved
+/// version, so the handshake fails.
+async fn version_negotiation_after(after: Duration) -> u16 {
     let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let port = socket.local_addr().unwrap().port();
     tokio::spawn(async move {
@@ -1482,6 +1482,7 @@ async fn version_negotiation() -> u16 {
             answer.push(dcid.len() as u8);
             answer.extend_from_slice(dcid);
             answer.extend_from_slice(&[0x1a, 0x2a, 0x3a, 0x4a]);
+            tokio::time::sleep(after).await;
             let _ = socket.send_to(&answer, from).await;
         }
     });
@@ -1504,8 +1505,10 @@ async fn closing() -> (u16, Arc<AtomicUsize>) {
     (port, count)
 }
 
-#[tokio::test]
-async fn a_request_from_records_makes_ten_connections_at_most() {
+/// The connections a request from the records below makes to the first
+/// record's port and to the twelve more, with Version Negotiation
+/// answered `vn` after each packet.
+async fn connections_from_records(vn: Duration) -> (usize, usize) {
     // Without Happy Eyeballs, which goes on to no other record.
     // network.http.request.max-attempts (10) bounds the whole request,
     // its HTTP/3 connection to a record included. The first record's TCP
@@ -1514,8 +1517,8 @@ async fn a_request_from_records_makes_ten_connections_at_most() {
     // records follow, each to a port that closes every connection.
     // 1 + 1 + 8 = 10.
     let origin = Server::start().await.unwrap();
-    let quiet = version_negotiation().await;
-    let (first, _) = closing().await;
+    let quiet = version_negotiation_after(vn).await;
+    let (first, first_tried) = closing().await;
     let (rest, tried) = closing().await;
     let ech = (5, hex(ECH_CONFIG_LIST));
     let h2 = |port: u16| {
@@ -1557,7 +1560,40 @@ async fn a_request_from_records_makes_ten_connections_at_most() {
             "the records never took"
         );
     }
-    assert_eq!(tried.load(Ordering::Relaxed), 8);
+    (
+        first_tried.load(Ordering::Relaxed),
+        tried.load(Ordering::Relaxed),
+    )
+}
+
+#[tokio::test]
+async fn a_request_from_records_makes_ten_connections_at_most() {
+    // Without Happy Eyeballs, which goes on to no other record.
+    // network.http.request.max-attempts (10) bounds the whole request:
+    // the first record's TCP connection is closed at once (1), the h3
+    // record's port answers with Version Negotiation, so its QUIC
+    // handshake fails (2), and twelve more records follow, each to a port
+    // that closes every connection: 8 of them. On a slow machine the
+    // Version Negotiation can come after the 50 ms fast-fallback timer;
+    // that's the race the next test has on purpose.
+    match connections_from_records(Duration::ZERO).await {
+        (1, tried) => assert_eq!(tried, 8),
+        raced => assert_eq!(raced, (3, 7)),
+    }
+}
+
+#[tokio::test]
+async fn a_fast_fallback_takes_the_place_of_http3_in_the_ten() {
+    // Version Negotiation after the 50 ms fast-fallback timer: the record's
+    // backup goes to the first record, its handshake fails, and the request
+    // moves onto that route (OnBackupConnectionReady, HandleFallback), one
+    // restart in HTTP/3's place. On that route it fails again (3), then 7
+    // more records make 10. The first record's port sees itself, the
+    // backup and the request's own connection.
+    assert_eq!(
+        connections_from_records(Duration::from_millis(100)).await,
+        (3, 7)
+    );
 }
 
 #[tokio::test]

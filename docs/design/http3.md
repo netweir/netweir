@@ -265,7 +265,10 @@ default preferences; Chrome's rules are
   (`DnsAndConnectSocket::SetupConn`). An h3 record taken from the list
   gets its own HTTP/3 connection, with a fast fallback as above, and the
   request makes at most 10 connections in all
-  (`network.http.request.max-attempts`). All of that is without Happy
+  (`network.http.request.max-attempts`, which counts restarts). A
+  fast fallback that moves the request onto its route is one restart in
+  HTTP/3's place, as HTTP/3 failing would be, so the backup itself is
+  a connection the ten don't count. All of that is without Happy
   Eyeballs. With it (`[http3] happy_eyeballs`, on in both Firefox
   profiles for Mozilla's `happy-eyeballs-release-rollout`), Firefox 161.0
   resolves the records within the connection attempt
@@ -295,7 +298,11 @@ default preferences; Chrome's rules are
   `network.http.happy_eyeballs_resolution_delay` (25 ms) has passed
   since its addresses did (the `happy-eyeballs` crate's
   `move_on_without_timeout` and `move_on_with_timeout`), so a record
-  that answers in time gets the request from the start; without Happy
+  that answers in time gets the request from the start. A TCP
+  connection to the origin that fails before the record answers fails
+  nothing while that query is open (the crate's `failed`): the record
+  still takes the request, and only a record that gives no route leaves
+  the failure as the request's. Without Happy
   Eyeballs the origin's TCP connection starts at once and a record that
   comes in meanwhile takes the request. An
   http URL isn't upgraded to https from a record. Firefox's
