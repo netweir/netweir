@@ -374,10 +374,13 @@ async fn an_alt_svc_route_stays_on_http3_once_it_moves() {
 }
 
 /// When each datagram reached a socket, with its size.
-type Arrivals = Arc<Mutex<Vec<(Instant, usize)>>>;
+type Arrivals = Arc<Mutex<Vec<usize>>>;
 
-/// A UDP socket at `at` that answers nothing, and when each datagram
-/// reached it, with its size; None where it can't be bound.
+/// A UDP socket at `at` that answers nothing, and the size of each
+/// datagram that reached it; None where it can't be bound. It keeps no
+/// times: this thread gets a datagram when a busy machine lets it, so
+/// tests time the client's own steps, from
+/// `netweir_core::test_hooks::EVENTS`.
 fn silent(at: SocketAddr) -> Option<Arrivals> {
     let socket = std::net::UdpSocket::bind(at).ok()?;
     socket
@@ -388,7 +391,7 @@ fn silent(at: SocketAddr) -> Option<Arrivals> {
     std::thread::spawn(move || {
         let mut buf = [0u8; 2048];
         while let Ok((n, _)) = socket.recv_from(&mut buf) {
-            log.lock().unwrap().push((Instant::now(), n));
+            log.lock().unwrap().push(n);
         }
     });
     Some(seen)
@@ -431,7 +434,7 @@ async fn quic_tries_the_other_family_250_ms_after_the_first() {
     assert_eq!(response.version, "HTTP/3");
     assert!(took >= Duration::from_millis(250), "{took:?}");
     let seen = v6.lock().unwrap().clone();
-    assert_eq!(seen.first().map(|s| s.1), Some(1200), "{seen:?}");
+    assert_eq!(seen.first().copied(), Some(1200), "{seen:?}");
 }
 
 #[tokio::test]
@@ -466,10 +469,24 @@ async fn tcp_waits_for_quic_on_both_families() {
     assert!(took >= Duration::from_millis(500), "{took:?}");
     assert!(took < Duration::from_secs(2), "{took:?}");
     let first = |seen: &Arrivals| seen.lock().unwrap().first().copied();
-    let (Some((at6, n6)), Some((at4, n4))) = (first(&v6), first(&v4)) else {
+    assert_eq!((first(&v6), first(&v4)), (Some(1200), Some(1200)));
+    // The gap is between the attempts as the client started them: when
+    // the servers' threads got round to the datagrams, on a busy machine,
+    // or how long each attempt took to make its first flight, isn't the
+    // rule.
+    let started = |v6: bool| {
+        netweir_core::test_hooks::EVENTS
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(_, peer, what)| {
+                peer.port() == port && peer.is_ipv6() == v6 && *what == "attempt"
+            })
+            .map(|e| e.0)
+    };
+    let (Some(at6), Some(at4)) = (started(true), started(false)) else {
         panic!("QUIC went to one family only");
     };
-    assert_eq!((n6, n4), (1200, 1200));
     let gap = at4.saturating_duration_since(at6);
     assert!(gap >= Duration::from_millis(240), "{gap:?}");
     assert!(gap < Duration::from_millis(400), "{gap:?}");
