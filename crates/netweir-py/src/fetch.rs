@@ -327,9 +327,13 @@ impl Fetcher {
         let mut outgoing = outgoing(method, kind, body, content_type, referer)?;
         outgoing.policy = policy(timeout, max_redirects, !follow, auth)?;
         let headers = headers.unwrap_or_default();
-        wait(py, self.inner.send(&url, &outgoing, &headers))?
-            .map(Response::from)
-            .map_err(fetch_error)
+        let fetcher = self.inner.clone();
+        wait(
+            py,
+            async move { fetcher.send(&url, &outgoing, &headers).await },
+        )?
+        .map(Response::from)
+        .map_err(fetch_error)
     }
 
     /// GET that blocks the calling thread (with the GIL released).
@@ -341,33 +345,46 @@ impl Fetcher {
         headers: Option<Vec<(String, String)>>,
     ) -> PyResult<Response> {
         let headers = headers.unwrap_or_default();
-        wait(py, self.inner.get(&url, &headers))?
+        let fetcher = self.inner.clone();
+        wait(py, async move { fetcher.get(&url, &headers).await })?
             .map(Response::from)
             .map_err(fetch_error)
     }
 }
 
-/// Runs `future` to completion with the GIL released, stopping every tenth
-/// of a second to let Python handle signals. Without the stops, Ctrl-C did
-/// nothing until the server answered, and a request that never got an
-/// answer couldn't be interrupted at all. A signal handler that raises
-/// (KeyboardInterrupt) drops the future, which cancels the request.
+/// Runs `future` to completion with the GIL released, looking up every
+/// tenth of a second to let Python handle signals. The request runs as a
+/// task of the runtime and this thread only waits for it, so a signal
+/// handler that raises (KeyboardInterrupt) always gets to run, and the
+/// task is then aborted, which cancels the request. Waiting on the
+/// request here instead left Ctrl-C with nothing to do while it was stuck
+/// somewhere that never yields.
 fn wait<F>(py: Python<'_>, future: F) -> PyResult<F::Output>
 where
-    F: std::future::Future + Send,
-    F::Output: Send,
+    F: std::future::Future + Send + 'static,
+    F::Output: Send + 'static,
 {
     let runtime = pyo3_async_runtimes::tokio::get_runtime();
-    let mut future = std::pin::pin!(future);
+    let mut task = runtime.spawn(future);
     loop {
         let slice = std::time::Duration::from_millis(100);
         let done = py.detach(|| {
-            runtime.block_on(async { tokio::time::timeout(slice, future.as_mut()).await.ok() })
+            runtime.block_on(async { tokio::time::timeout(slice, &mut task).await.ok() })
         });
-        if let Some(output) = done {
-            return Ok(output);
+        match done {
+            Some(Ok(output)) => return Ok(output),
+            Some(Err(e)) if e.is_panic() => std::panic::resume_unwind(e.into_panic()),
+            Some(Err(_)) => {
+                return Err(pyo3::exceptions::PyRuntimeError::new_err(
+                    "the request was cancelled",
+                ));
+            }
+            None => {}
         }
-        py.check_signals()?;
+        if let Err(e) = py.check_signals() {
+            task.abort();
+            return Err(e);
+        }
     }
 }
 
