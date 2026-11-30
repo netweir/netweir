@@ -15,6 +15,7 @@ import socketserver
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -150,6 +151,8 @@ LOCK = threading.Lock()
 # How many times Chrome hung up on /stall, which sends ten bytes of a
 # million and waits for that.
 HUNG_UP = []
+# When each /stall was served and hung up on, for a failure to show.
+STALLS: list[str] = []
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -197,6 +200,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(PRICES)
             return
         if self.path == "/stall":
+            STALLS.append(f"served at {time.monotonic():.2f}")
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Disposition", 'attachment; filename="big.bin"')
@@ -209,6 +213,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.connection.recv(1)
             with LOCK:
                 HUNG_UP.append(self.path)
+            STALLS.append(f"hung up on at {time.monotonic():.2f}")
             return
         body = PAGES.get(self.path)
         self.send_response(200 if body else 404)
@@ -1075,7 +1080,10 @@ async def test_a_download_nobody_listens_for_is_cancelled(browser, base):
     # Heard, but by nobody who wants downloads.
     page.on_request(lambda request: None)
     await page.click("#stall")
-    assert await _hung_up(before + 1), "a download nobody listened for went on"
+    clicked = time.monotonic()
+    assert await _hung_up(before + 1), (
+        f"a download nobody listened for went on: clicked at {clicked:.2f}, /stall {STALLS}"
+    )
     kept = []
     page.on_download(kept.append)
     await page.click("#stall")
