@@ -23,7 +23,9 @@ pub mod deltafetch;
 mod fetch;
 #[cfg(feature = "http3")]
 mod h3;
-#[cfg(feature = "http3")]
+// Only the HTTP/3 stacks lock with it; built without them too, so the
+// clippy rule on its guards (clippy.toml) always names a real type.
+#[cfg_attr(not(feature = "http3"), allow(dead_code))]
 mod rank;
 #[cfg(all(feature = "http3", feature = "test-hooks"))]
 #[doc(hidden)]
