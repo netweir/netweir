@@ -1530,6 +1530,7 @@ dependencies = [
  "neqo-transport",
  "neqo-udp",
  "netweir-browser",
+ "netweir-core",
  "netweir-dom",
  "netweir-fingerprint",
  "nss-rs",
