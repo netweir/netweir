@@ -112,14 +112,23 @@ fn serve() -> (String, Reports) {
 }
 
 fn wait_for(reports: &Reports, who: &str) -> Value {
+    report_from(reports, who)
+        .unwrap_or_else(|seen| panic!("no report from the {who} Firefox; the server saw {seen}"))
+}
+
+/// The report `who` sent, or, if none came in 90 s, every request the
+/// server saw.
+fn report_from(reports: &Reports, who: &str) -> Result<Value, Value> {
     let (lock, told) = &**reports;
     let (reports, timeout) = told
         .wait_timeout_while(lock.lock().unwrap(), Duration::from_secs(90), |r| {
             !r.contains_key(who)
         })
         .unwrap();
-    assert!(!timeout.timed_out(), "no report from the {who} Firefox");
-    reports[who].clone()
+    if timeout.timed_out() {
+        return Err(reports.get("requests").cloned().unwrap_or(Value::Null));
+    }
+    Ok(reports[who].clone())
 }
 
 /// The same install started by hand, with a fresh profile set up as
@@ -284,7 +293,13 @@ async fn compare(headless: bool) {
         headless,
         &format!("{base}/fp#{plain}"),
     );
-    let theirs = wait_for(&reports, &plain);
+    let theirs = report_from(&reports, &plain).unwrap_or_else(|seen| {
+        // What the Firefox nobody drives showed and wrote, before it's
+        // ended: the only record of why it never reported.
+        screenshot(&plain);
+        let said = std::fs::read_to_string(scratch.join("undriven.out")).unwrap_or_default();
+        panic!("no report from the {plain} Firefox; the server saw {seen}; it wrote: {said}")
+    });
     drop(undriven);
 
     let browser = netweir_browser::Browser::launch(LaunchOptions {
