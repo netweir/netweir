@@ -3302,4 +3302,20 @@ pub mod test_hooks {
             std::thread::sleep(std::time::Duration::from_millis(ms));
         }
     }
+
+    /// What the HTTP/3 stacks did when, as the client saw it: each QUIC
+    /// attempt Chrome's and Safari's race started, by peer.
+    /// A test reads the times here, not when a busy machine got round to
+    /// telling its server a datagram had come.
+    pub static EVENTS: std::sync::Mutex<
+        Vec<(std::time::Instant, std::net::SocketAddr, &'static str)>,
+    > = std::sync::Mutex::new(Vec::new());
+
+    pub(crate) fn note(peer: std::net::SocketAddr, what: &'static str) {
+        EVENTS.lock().unwrap_or_else(|e| e.into_inner()).push((
+            std::time::Instant::now(),
+            peer,
+            what,
+        ));
+    }
 }

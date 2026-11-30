@@ -566,6 +566,8 @@ impl Connection {
             if let Some(peer) = peers.next() {
                 match self.attempt(peer) {
                     Ok((socket, conn)) => {
+                        #[cfg(feature = "test-hooks")]
+                        crate::h3::test_hooks::note(peer, "attempt");
                         tried = true;
                         running.spawn(handshake(socket, peer, conn, until, self.early));
                     }
