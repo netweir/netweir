@@ -198,7 +198,7 @@ pub struct Fetcher {
     /// HTTP/3 request has to be given itself.
     #[cfg(feature = "http3")]
     default_headers: Arc<HeaderMap>,
-    #[cfg(feature = "http3")]
+    /// Each request's limit, end to end, unless its policy has its own.
     timeout: Duration,
 }
 
@@ -1751,7 +1751,6 @@ impl Fetcher {
                     .default_headers()
                     .map_err(|e| FetchError::invalid(e.to_string()))?,
             ),
-            #[cfg(feature = "http3")]
             timeout: options.timeout,
         })
     }
@@ -2090,6 +2089,27 @@ impl Fetcher {
     /// Sends one request, and gives the URL it went to with the answer,
     /// and, with an archive, what its record needs before the body is read.
     async fn request(
+        &self,
+        url: &str,
+        outgoing: &Outgoing,
+        headers: &[(String, String)],
+        hop: usize,
+    ) -> Result<(Url, wreq::Response, Option<Record>), FetchError> {
+        // The whole request, route choice and record waits included, not
+        // only the parts wreq and the HTTP/3 stack time: nothing before
+        // the response may wait past the request's limit.
+        let limit = outgoing.policy.timeout.unwrap_or(self.timeout);
+        tokio::time::timeout(limit, self.request_unbounded(url, outgoing, headers, hop))
+            .await
+            .map_err(|_| {
+                FetchError::new(
+                    FetchErrorKind::Timeout,
+                    format!("{url}: no answer in {}s", limit.as_secs_f64()),
+                )
+            })?
+    }
+
+    async fn request_unbounded(
         &self,
         url: &str,
         outgoing: &Outgoing,
