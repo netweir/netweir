@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/netweir/netweir/main/docs/assets/header.gif" alt="Netweir: Rust does the work. You write Python." width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/netweir/netweir/main/docs/assets/header.svg" alt="Netweir: Rust does the work. You write Python." width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/netweir/netweir/actions/workflows/ci.yml"><img src="https://github.com/netweir/netweir/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
