@@ -567,8 +567,8 @@ Netweir is built on [Parsec](https://github.com/parsec-html/parsec), the
 parsing engine I write alongside it. The HTML parser and XPath are
 Parsec's `parsec-web-core` and `parsec-xpath`, taken from crates.io like
 any other dependency, so a parser fix lands in Parsec first and reaches
-Netweir with the next Parsec release. (That's on `main`; the next Netweir
-release is the first to ship on them.) The parser is written in Rust from
+Netweir with the next Parsec release. Netweir 0.12.0 was the first
+release built on them. The parser is written in Rust from
 the HTML Standard, and it passes the html5lib tokenizer tests and the web-platform-tests
 tree-construction tests that don't need JavaScript, and on 50 real pages it
 builds the same trees as lexbor, the C parser selectolax uses, about twice
