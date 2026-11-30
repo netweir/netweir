@@ -205,6 +205,20 @@ async fn a_record_slower_than_the_resolution_delay_still_takes_the_request() {
     assert_eq!(answer.version, "HTTP/3");
 }
 
+#[tokio::test]
+async fn the_retry_configurations_are_in_before_the_connection_has_failed() {
+    // The connection's thread stores the configurations the server sent
+    // and then says the connection failed; the request, woken by that on
+    // another thread, reads them to try the record again. 50 ms between
+    // the two writes would show a request that could see the failure
+    // first: it found nothing to retry with and went to the origin over
+    // TCP, where nothing listens.
+    use std::sync::atomic::Ordering;
+    netweir_core::test_hooks::ECH_RETRY_TO_FAILED.store(50, Ordering::Relaxed);
+    retries_with_the_servers_configurations(Duration::ZERO).await;
+    netweir_core::test_hooks::ECH_RETRY_TO_FAILED.store(0, Ordering::Relaxed);
+}
+
 /// A request to a server that rejects ECH and sends configurations to
 /// retry with, each of whose datagrams is answered `slow` after it came:
 /// two connections, the second accepted.

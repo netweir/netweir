@@ -2723,6 +2723,8 @@ async fn run(
                     if let Some(configs) = retry_with.clone() {
                         *ech_retry.lock().unwrap_or_else(|e| e.into_inner()) = Some(configs);
                     }
+                    #[cfg(feature = "test-hooks")]
+                    test_hooks::pause(&test_hooks::ECH_RETRY_TO_FAILED);
                     state.send_replace(match (ready, broken) {
                         (true, true) => State::Broken,
                         (true, false) => State::Closed,
@@ -3280,5 +3282,24 @@ mod tests {
         let response = decompressed(response, Some(accept)).await;
         let body = wreq::Body::from(response).collect().await.unwrap();
         assert_eq!(&body.to_bytes()[..], b"hello over HTTP/3");
+    }
+}
+
+/// Delays the tests set at the points where a request waiting on another
+/// thread could see one write and not the next, to show it can't.
+#[cfg(feature = "test-hooks")]
+#[doc(hidden)]
+pub mod test_hooks {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    /// Milliseconds between storing a rejected ECH's retry configurations
+    /// and saying the connection failed.
+    pub static ECH_RETRY_TO_FAILED: AtomicU64 = AtomicU64::new(0);
+
+    pub(crate) fn pause(hook: &AtomicU64) {
+        let ms = hook.load(Ordering::Relaxed);
+        if ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+        }
     }
 }

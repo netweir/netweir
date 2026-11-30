@@ -74,6 +74,10 @@ ipnet = { version = "2.12", optional = true }
 # (src/h3_chrome.rs). Off by default:
 # it needs NSS built (scripts/nss.sh) and NSS_DIR set.
 http3 = ["dep:quiche", "dep:neqo-common", "dep:neqo-http3", "dep:neqo-transport", "dep:neqo-udp", "dep:nss-rs", "dep:quinn-udp", "dep:tower-http", "dep:http-body", "dep:ipnet", "dep:libc", "dep:windows-sys"]
+# Delays the tests can set where a waiter could see half of a change
+# (src/h3.rs, test_hooks). Only this crate's own tests turn it on, through
+# the dev-dependency below; nothing that depends on it compiles them in.
+test-hooks = []
 
 # HTTPS DNS records through the system resolver, as Firefox queries them
 # (src/https_rr.rs).
@@ -87,6 +91,7 @@ windows-sys = { version = "0.61", optional = true, features = ["Wdk_System_Syste
 libc = "0.2"
 
 [dev-dependencies]
+netweir-core = { path = ".", features = ["test-hooks"] }
 netweir-fingerprint = { path = "../netweir-fingerprint" }
 # The HPKE that opens a recorded ClientHelloInner (examples/ech_capture.rs).
 btls-sys = "0.5.6"
