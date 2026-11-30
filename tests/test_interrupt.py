@@ -35,7 +35,9 @@ def silent_port():
         conn.close()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGINT can't be sent to this process on Windows")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="SIGINT can't be sent to this process on Windows"
+)
 def test_ctrl_c_stops_a_request_that_never_gets_an_answer(silent_port):
     threading.Timer(0.5, os.kill, (os.getpid(), signal.SIGINT)).start()
     started = time.monotonic()
