@@ -23,6 +23,8 @@ pub mod deltafetch;
 mod fetch;
 #[cfg(feature = "http3")]
 mod h3;
+#[cfg(feature = "http3")]
+mod rank;
 #[cfg(all(feature = "http3", feature = "test-hooks"))]
 #[doc(hidden)]
 pub use h3::test_hooks;

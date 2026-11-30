@@ -23,6 +23,7 @@
 //! Each connection runs on a thread of its own, as the Firefox ones do,
 //! and takes requests over a channel.
 
+use crate::rank::Ranked;
 use std::collections::HashMap;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
@@ -341,7 +342,7 @@ pub(crate) struct Ticket {
     pub settings: Vec<(u64, u64)>,
 }
 
-pub(crate) type Tickets = Arc<Mutex<HashMap<String, Ticket>>>;
+pub(crate) type Tickets = Arc<Ranked<HashMap<String, Ticket>>>;
 
 /// The urgency and incremental flag of a request's `priority` header,
 /// which Chrome also sends in a PRIORITY_UPDATE frame unless they're the
@@ -381,10 +382,7 @@ pub(crate) fn open(
     let (jobs, queue) = mpsc::unbounded_channel();
     let (state, watching) = watch::channel(State::Connecting);
     let (host, alternative, key) = (host.to_string(), alternative.to_string(), key.to_string());
-    let ticket = tickets
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .remove(&key);
+    let ticket = tickets.lock().remove(&key);
     let tickets = tickets.clone();
     let attempts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counted = attempts.clone();
@@ -428,7 +426,7 @@ pub(crate) fn open(
         jobs,
         thread: Arc::new(Mutex::new(spawned.ok())),
         state: watching,
-        ech_retry: Arc::default(),
+        ech_retry: Arc::new(Ranked::new(crate::rank::LEAF, None)),
         // Firefox's rule (disable_when_third_party_roots_found); not
         // applied to this stack.
         third_party: Arc::default(),
@@ -599,20 +597,17 @@ impl Connection {
             return;
         };
         let rtt = conn.path_stats().next().map_or(Duration::ZERO, |p| p.rtt);
-        self.tickets
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(
-                self.key.clone(),
-                Ticket {
-                    session: session.to_vec(),
-                    rtt,
-                    settings: h3
-                        .and_then(|h3| h3.peer_settings_raw())
-                        .map(<[_]>::to_vec)
-                        .unwrap_or_default(),
-                },
-            );
+        self.tickets.lock().insert(
+            self.key.clone(),
+            Ticket {
+                session: session.to_vec(),
+                rtt,
+                settings: h3
+                    .and_then(|h3| h3.peer_settings_raw())
+                    .map(<[_]>::to_vec)
+                    .unwrap_or_default(),
+            },
+        );
     }
 
     async fn run(self, mut queue: mpsc::UnboundedReceiver<Job>, state: &watch::Sender<State>) {

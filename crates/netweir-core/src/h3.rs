@@ -11,6 +11,7 @@
 //! `Send`; requests reach it over a channel, as Firefox's reach its socket
 //! thread.
 
+use crate::rank::Ranked;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -658,7 +659,7 @@ pub(crate) struct Handle {
     pub state: watch::Receiver<State>,
     /// The ECH configurations a server that rejected the connection's
     /// sent to retry with (Http3Session's SetRetryEchConfig).
-    pub ech_retry: Arc<Mutex<Option<Vec<u8>>>>,
+    pub ech_retry: Arc<Ranked<Option<Vec<u8>>>>,
     /// Its certificate chain ended at a root Firefox doesn't build in,
     /// which ends HTTP/3 before anything is sent: a request waiting for
     /// it goes over TCP, whatever its method (Http3Session::Authenticated
@@ -1031,54 +1032,61 @@ fn connection_key(partition: &str, host: &str, alternative: &str, ech: Option<&[
 pub(crate) struct Routes {
     stack: Stack,
     trust: Trust,
-    /// Each origin's alternative, by network partition (the request's
-    /// top-level site) and origin (`https://host:port`), as Firefox keys
-    /// them: the origin attributes in AltSvcMapping::MakeHashKey carry the
-    /// partition key when network state is partitioned, as it is by
-    /// default. They live as long as the Fetcher, as in a private window:
-    /// nothing is written to disk.
-    alternatives: Mutex<HashMap<Key, Alternative>>,
-    excluded: Mutex<Excluded>,
     validate: Validate,
     /// Addresses given for names, in place of the system's resolver.
     hosts: Arc<HashMap<String, Vec<IpAddr>>>,
-    /// HTTPS record lookups by origin (`host:port`), kept as Firefox's
-    /// host cache keeps them: for the records' TTL and then the grace
-    /// period, and an empty answer for its negative TTL and the grace.
-    records: Mutex<HashMap<String, watch::Receiver<Option<Found>>>>,
     /// Given answers to HTTPS queries, for tests.
     seam: Option<Arc<crate::https_rr::Seam>>,
     /// Firefox's host cache, which the TCP connections' lookups share.
     host_cache: Option<Arc<crate::https_rr::HostCache>>,
-    /// Connections by partition, server name and alternative.
-    connections: Mutex<HashMap<String, Handle>>,
     /// The newest session ticket from each server, for the next
     /// connection to it, as Firefox's SSLTokensCache keeps them. Each is
     /// used once.
     tickets: Tickets,
     /// The same for Chrome's connections, with each server's RTT.
     chrome_tickets: crate::h3_chrome::Tickets,
-    /// Chrome's: each origin's Alt-Svc entries, by partition and origin,
-    /// in the header's order, with when each expires
-    /// (HttpServerProperties::SetAlternativeServices).
-    chrome_alternatives: Mutex<HashMap<(String, String), ChromeAlternatives>>,
-    /// Chrome's broken and recently broken alternatives, by partition and
-    /// `host:port` (BrokenAlternativeServices).
-    broken: Mutex<HashMap<(String, String), crate::h3_chrome::Broken>>,
-    /// Alternatives whose race the TCP job won while their QUIC job was
-    /// still connecting: broken if that one then fails
-    /// (JobController::MaybeReportBrokenAlternativeService).
-    main_won: Mutex<HashSet<(String, String)>>,
     /// Whether a QUIC connection has come up yet, which Chrome waits for
     /// before it delays a TCP job behind one
     /// (QuicSessionPool::has_quic_ever_worked_on_current_network_).
     quic_worked: std::sync::atomic::AtomicBool,
-    /// Safari's: when each origin, by partition, was last answered over
-    /// TCP, standing in for its TCP connection being open.
-    tcp_used: Mutex<HashMap<(String, String), Instant>>,
+    /// The rest of the route state, under one lock ([`crate::rank`]).
+    shared: Ranked<Shared>,
 }
 
-type Tickets = Arc<Mutex<HashMap<String, ResumptionToken>>>;
+/// What `Routes` shares between requests, behind its one lock.
+#[derive(Default)]
+struct Shared {
+    /// Each origin's alternative, by network partition (the request's
+    /// top-level site) and origin (`https://host:port`), as Firefox keys
+    /// them: the origin attributes in AltSvcMapping::MakeHashKey carry the
+    /// partition key when network state is partitioned, as it is by
+    /// default. They live as long as the Fetcher, as in a private window:
+    /// nothing is written to disk.
+    alternatives: HashMap<Key, Alternative>,
+    excluded: Excluded,
+    /// HTTPS record lookups by origin (`host:port`), kept as Firefox's
+    /// host cache keeps them: for the records' TTL and then the grace
+    /// period, and an empty answer for its negative TTL and the grace.
+    records: HashMap<String, watch::Receiver<Option<Found>>>,
+    /// Connections by partition, server name and alternative.
+    connections: HashMap<String, Handle>,
+    /// Chrome's: each origin's Alt-Svc entries, by partition and origin,
+    /// in the header's order, with when each expires
+    /// (HttpServerProperties::SetAlternativeServices).
+    chrome_alternatives: HashMap<(String, String), ChromeAlternatives>,
+    /// Chrome's broken and recently broken alternatives, by partition and
+    /// `host:port` (BrokenAlternativeServices).
+    broken: HashMap<(String, String), crate::h3_chrome::Broken>,
+    /// Alternatives whose race the TCP job won while their QUIC job was
+    /// still connecting: broken if that one then fails
+    /// (JobController::MaybeReportBrokenAlternativeService).
+    main_won: HashSet<(String, String)>,
+    /// Safari's: when each origin, by partition, was last answered over
+    /// TCP, standing in for its TCP connection being open.
+    tcp_used: HashMap<(String, String), Instant>,
+}
+
+type Tickets = Arc<Ranked<HashMap<String, ResumptionToken>>>;
 
 /// An origin's Alt-Svc entries as Chrome keeps them, each with its expiry.
 type ChromeAlternatives = Vec<(crate::h3_chrome::AltSvc, Instant)>;
@@ -1095,21 +1103,14 @@ impl Routes {
         Routes {
             stack,
             trust,
-            alternatives: Mutex::default(),
-            excluded: Mutex::default(),
             validate,
             hosts,
-            records: Mutex::default(),
             seam,
             host_cache,
-            connections: Mutex::default(),
-            tickets: Tickets::default(),
-            chrome_tickets: crate::h3_chrome::Tickets::default(),
-            chrome_alternatives: Mutex::default(),
-            broken: Mutex::default(),
-            main_won: Mutex::default(),
+            tickets: Arc::new(Ranked::new(crate::rank::LEAF, HashMap::new())),
+            chrome_tickets: Arc::new(Ranked::new(crate::rank::LEAF, HashMap::new())),
             quic_worked: std::sync::atomic::AtomicBool::new(false),
-            tcp_used: Mutex::default(),
+            shared: Ranked::new(crate::rank::ROUTES, Shared::default()),
         }
     }
 
@@ -1153,9 +1154,8 @@ impl Routes {
         let key = (partition.to_string(), origin.origin().ascii_serialization());
         let forced = (key.0.clone(), key.1.clone(), true);
         if self
-            .alternatives
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .shared
+            .field(|s| &s.alternatives, |s| &mut s.alternatives)
             .get(&forced)
             .is_some_and(|a| a.forced)
         {
@@ -1171,9 +1171,8 @@ impl Routes {
             })
             .collect();
         let mut all = self
-            .chrome_alternatives
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .shared
+            .field(|s| &s.chrome_alternatives, |s| &mut s.chrome_alternatives);
         if kept.is_empty() {
             all.remove(&key);
         } else {
@@ -1192,12 +1191,16 @@ impl Routes {
         let now = Instant::now();
         let url = Url::parse(origin).ok()?;
         let (host, port) = (url.host_str()?.to_string(), url.port_or_known_default()?);
-        let mut all = self
-            .chrome_alternatives
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        // One lock over the alternatives, what's broken and the
+        // connections, taken once.
+        let mut shared = self.shared.lock();
+        let Shared {
+            chrome_alternatives: all,
+            broken,
+            connections,
+            ..
+        } = &mut *shared;
         {
-            let mut broken = self.broken.lock().unwrap_or_else(|e| e.into_inner());
             for ((p, to), b) in broken.iter_mut() {
                 if p == partition && b.until.is_some_and(|u| u <= now) {
                     b.until = None;
@@ -1223,11 +1226,7 @@ impl Routes {
         let key = (partition.to_string(), origin.to_string());
         let list = all.get_mut(&key)?;
         list.retain(|(_, expires)| now < *expires);
-        // `broken` and `connections` are never held together: `connection`
-        // reads `broken` (through `chrome_sends_early`) and then takes
-        // `connections`, so holding both here deadlocked the two.
         let candidates: Vec<String> = {
-            let broken = self.broken.lock().unwrap_or_else(|e| e.into_inner());
             list.iter()
                 .filter(|(e, _)| e.protocol == "h3")
                 .filter_map(|(e, _)| {
@@ -1246,9 +1245,7 @@ impl Routes {
                 })
                 .collect()
         };
-        drop(all);
         let chosen = {
-            let connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
             candidates
                 .iter()
                 .find(|to| {
@@ -1288,9 +1285,8 @@ impl Routes {
     /// over HTTP/3 leaves no TCP connection open.
     pub(crate) fn tcp_used(&self, partition: &str, origin: &Url, tcp: bool) {
         if tcp && self.is_chrome() {
-            self.tcp_used
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
+            self.shared
+                .field(|s| &s.tcp_used, |s| &mut s.tcp_used)
                 .insert(
                     (partition.to_string(), origin.origin().ascii_serialization()),
                     Instant::now(),
@@ -1314,9 +1310,8 @@ impl Routes {
         };
         let ech = route.record.as_ref().and_then(Option::as_deref);
         let up = self
-            .connections
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .shared
+            .field(|s| &s.connections, |s| &mut s.connections)
             .get(&connection_key(partition, &host, &route.alternative, ech))
             .is_some_and(|h| h.usable() && h.taking_requests());
         self.tcp_recent(partition, origin) && !up
@@ -1325,7 +1320,7 @@ impl Routes {
     /// Whether `origin`'s TCP connection is taken as still open: it
     /// answered within [`safari::TCP_KEPT`], wreq's idle timeout.
     fn tcp_recent(&self, partition: &str, origin: &str) -> bool {
-        let mut used = self.tcp_used.lock().unwrap_or_else(|e| e.into_inner());
+        let mut used = self.shared.field(|s| &s.tcp_used, |s| &mut s.tcp_used);
         let key = (partition.to_string(), origin.to_string());
         let recent = used
             .get(&key)
@@ -1339,9 +1334,8 @@ impl Routes {
     /// Takes every origin's TCP connection as closed, as if
     /// [`safari::TCP_KEPT`] had passed since its last response.
     pub(crate) fn expire_tcp(&self) {
-        self.tcp_used
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.tcp_used, |s| &mut s.tcp_used)
             .clear();
     }
 
@@ -1352,7 +1346,6 @@ impl Routes {
         let rtt = self
             .chrome_tickets
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
             .get(&format!("{partition} {host} {alternative}"))
             .map(|t| t.rtt);
         crate::h3_chrome::main_job_delay(worked, recently, rtt)
@@ -1372,9 +1365,8 @@ impl Routes {
     /// recently broken (HttpServerProperties::
     /// WasAlternativeServiceRecentlyBroken).
     fn recently_broken(&self, partition: &str, alternative: &str) -> bool {
-        self.broken
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.broken, |s| &mut s.broken)
             .get(&(partition.to_string(), alternative.to_string()))
             .is_some_and(|b| b.until.is_some() || b.count > 0)
     }
@@ -1382,9 +1374,8 @@ impl Routes {
     /// Marks `alternative` broken in `partition`
     /// (HttpServerProperties::MarkAlternativeServiceBroken).
     fn mark_broken(&self, partition: &str, alternative: &str) {
-        self.broken
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.broken, |s| &mut s.broken)
             .entry((partition.to_string(), alternative.to_string()))
             .or_default()
             .mark(Instant::now());
@@ -1405,9 +1396,8 @@ impl Routes {
         }
         let key = format!("{} {host} {}", route.partition, route.alternative);
         let state = self
-            .connections
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .shared
+            .field(|s| &s.connections, |s| &mut s.connections)
             .get(&key)
             .map(|h| *h.state.borrow());
         match state {
@@ -1415,9 +1405,8 @@ impl Routes {
                 self.mark_broken(&route.partition, &route.alternative)
             }
             Some(State::Connecting) => {
-                self.main_won
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
+                self.shared
+                    .field(|s| &s.main_won, |s| &mut s.main_won)
                     .insert((route.partition.clone(), route.alternative.clone()));
             }
             _ => {}
@@ -1441,9 +1430,8 @@ impl Routes {
     /// Whether HTTP/3 is excluded from `host`, as Firefox's
     /// IsHttp3Excluded says.
     pub(crate) fn excluded(&self, host: &str) -> bool {
-        self.excluded
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.excluded, |s| &mut s.excluded)
             .has(host, network)
     }
 
@@ -1457,9 +1445,8 @@ impl Routes {
             forced: true,
             next: None,
         };
-        self.alternatives
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.alternatives, |s| &mut s.alternatives)
             .insert((partition, origin, true), alternative);
     }
 
@@ -1482,7 +1469,9 @@ impl Routes {
         let key = |h3| (partition.to_string(), serialized.clone(), h3);
         // AltSvcCache::ClearHostMapping: HTTP/3 and HTTP/2 alike.
         let forget = || {
-            let mut alternatives = self.alternatives.lock().unwrap_or_else(|e| e.into_inner());
+            let mut alternatives = self
+                .shared
+                .field(|s| &s.alternatives, |s| &mut s.alternatives);
             for h3 in [true, false] {
                 if alternatives.get(&key(h3)).is_some_and(|a| !a.forced) {
                     alternatives.remove(&key(h3));
@@ -1577,7 +1566,9 @@ impl Routes {
     /// over once it is; nothing new is taken while one is being proved.
     fn update(&self, key: &Key, to: &str, expires: Instant) -> bool {
         let now = Instant::now();
-        let mut alternatives = self.alternatives.lock().unwrap_or_else(|e| e.into_inner());
+        let mut alternatives = self
+            .shared
+            .field(|s| &s.alternatives, |s| &mut s.alternatives);
         match alternatives.get_mut(key) {
             Some(known) if known.forced => false,
             // An expired one is as good as none (AltSvcCache::LookupMapping).
@@ -1611,7 +1602,9 @@ impl Routes {
     /// How proving `to` for `key` ended: it takes over, or is held off
     /// for two seconds (AltSvcMappingValidator::OnTransactionDestroy).
     fn settle(&self, key: &Key, to: &str, ok: bool) {
-        let mut alternatives = self.alternatives.lock().unwrap_or_else(|e| e.into_inner());
+        let mut alternatives = self
+            .shared
+            .field(|s| &s.alternatives, |s| &mut s.alternatives);
         if let Some(known) = alternatives.get_mut(key) {
             settled(known, to, ok);
         }
@@ -1625,7 +1618,7 @@ impl Routes {
     pub(crate) fn lookup(self: &Arc<Self>, partition: &str, origin: &Url) -> Option<Lookup> {
         let (host, port) = (origin.host_str()?, origin.port_or_known_default()?);
         let key = format!("{host}:{port}");
-        let mut records = self.records.lock().unwrap_or_else(|e| e.into_inner());
+        let mut records = self.shared.field(|s| &s.records, |s| &mut s.records);
         let standing = records.get(&key).filter(|found| {
             found
                 .borrow()
@@ -1709,9 +1702,8 @@ impl Routes {
             let ech = crate::https_rr::choose_chrome(records, port, canonical)?;
             let alternative = format!("{host}:{port}");
             let broken = self
-                .broken
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
+                .shared
+                .field(|s| &s.broken, |s| &mut s.broken)
                 .get(&(lookup.partition.clone(), alternative.clone()))
                 .is_some_and(|b| b.is_broken(Instant::now()));
             return (!broken).then(|| Route {
@@ -1780,14 +1772,20 @@ impl Routes {
     /// a proved one that hasn't expired, to a host HTTP/3 hasn't failed to
     /// reach (AltSvcCache::LookupMapping).
     pub(crate) fn alternative(&self, partition: &str, origin: &str) -> Option<Route> {
-        let mut alternatives = self.alternatives.lock().unwrap_or_else(|e| e.into_inner());
+        // One lock for the alternatives and the exclusions, taken once.
+        let mut shared = self.shared.lock();
+        let Shared {
+            alternatives,
+            excluded,
+            ..
+        } = &mut *shared;
         let forced = |h3: bool| {
             alternatives
                 .get(&(partition.to_string(), origin.to_string(), h3))
                 .is_some_and(|a| a.forced)
         };
         if self.is_chrome() && !forced(true) && !forced(false) {
-            drop(alternatives);
+            drop(shared);
             return self.alternative_chrome(partition, origin);
         }
         // HTTP/3 first, then HTTP/2 (AltSvcCache::GetAltServiceMapping).
@@ -1796,7 +1794,8 @@ impl Routes {
             let Some(known) = alternatives.get(&key) else {
                 continue;
             };
-            let gone = Instant::now() >= known.expires || h3 && self.excluded(host_of(&known.to));
+            let gone =
+                Instant::now() >= known.expires || h3 && excluded.has(host_of(&known.to), network);
             if !known.forced && gone {
                 alternatives.remove(&key);
                 continue;
@@ -1818,7 +1817,9 @@ impl Routes {
     /// A connection to `alternative` made up from `host`'s alternatives
     /// is up: they're proved.
     fn proved(&self, partition: &str, host: &str, alternative: &str) {
-        let mut alternatives = self.alternatives.lock().unwrap_or_else(|e| e.into_inner());
+        let mut alternatives = self
+            .shared
+            .field(|s| &s.alternatives, |s| &mut s.alternatives);
         for ((p, origin, h3), known) in alternatives.iter_mut() {
             let same_host = Url::parse(origin)
                 .ok()
@@ -1838,7 +1839,9 @@ impl Routes {
         if exclude {
             self.exclude(alternative);
         }
-        let mut alternatives = self.alternatives.lock().unwrap_or_else(|e| e.into_inner());
+        let mut alternatives = self
+            .shared
+            .field(|s| &s.alternatives, |s| &mut s.alternatives);
         for ((_, _, h3), known) in alternatives.iter_mut() {
             if *h3 {
                 settled(known, alternative, false);
@@ -1848,9 +1851,8 @@ impl Routes {
 
     /// Stops HTTP/3 to `alternative`'s host (nsHttpHandler::ExcludeHttp3).
     fn exclude(&self, alternative: &str) {
-        self.excluded
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.excluded, |s| &mut s.excluded)
             .add(host_of(alternative), network);
     }
 
@@ -1866,10 +1868,11 @@ impl Routes {
         for_request: bool,
     ) -> Handle {
         let key = connection_key(partition, host, alternative, ech);
-        // Read before `connections` is taken: it locks `broken`, which
-        // `alternative_chrome` takes first.
+        // Read before the route lock is taken here: it takes it too.
         let sends_early = self.chrome_sends_early(partition, alternative);
-        let mut connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
+        let mut connections = self
+            .shared
+            .field(|s| &s.connections, |s| &mut s.connections);
         if let Some(handle) = connections.get(&key)
             && handle.usable()
         {
@@ -1959,17 +1962,15 @@ impl Routes {
             if now.is_chrome() {
                 let key = (partition.clone(), alternative.clone());
                 let won = now
-                    .main_won
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
+                    .shared
+                    .field(|s| &s.main_won, |s| &mut s.main_won)
                     .remove(&key);
                 match outcome {
                     State::Connected => {
                         now.quic_worked
                             .store(true, std::sync::atomic::Ordering::Relaxed);
-                        now.broken
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
+                        now.shared
+                            .field(|s| &s.broken, |s| &mut s.broken)
                             .remove(&key);
                     }
                     State::Failed { .. } if won => now.mark_broken(&partition, &alternative),
@@ -2000,9 +2001,8 @@ impl Routes {
     /// its session ticket for the next.
     pub(crate) async fn close(&self) {
         let handles: Vec<Handle> = self
-            .connections
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .shared
+            .field(|s| &s.connections, |s| &mut s.connections)
             .drain()
             .map(|(_, h)| h)
             .collect();
@@ -2026,9 +2026,8 @@ impl Routes {
     pub(crate) fn ruled_out_h3(&self, route: &Route, host: &str) -> bool {
         let ech = route.record.as_ref().and_then(Option::as_deref);
         let key = connection_key(&route.partition, host, &route.alternative, ech);
-        self.connections
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.connections, |s| &mut s.connections)
             .get(&key)
             .is_some_and(|h| {
                 matches!(
@@ -2045,9 +2044,8 @@ impl Routes {
     pub(crate) fn abandon(&self, route: &Route, host: &str) {
         let ech = route.record.as_ref().and_then(Option::as_deref);
         let key = connection_key(&route.partition, host, &route.alternative, ech);
-        self.connections
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
+        self.shared
+            .field(|s| &s.connections, |s| &mut s.connections)
             .remove(&key);
     }
 
@@ -2057,9 +2055,11 @@ impl Routes {
     pub(crate) fn ech_retry(&self, route: &Route, host: &str) -> Option<Vec<u8>> {
         let ech = route.record.as_ref().and_then(Option::as_deref);
         let key = connection_key(&route.partition, host, &route.alternative, ech);
-        let connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
+        let connections = self
+            .shared
+            .field(|s| &s.connections, |s| &mut s.connections);
         let handle = connections.get(&key)?;
-        let configs = handle.ech_retry.lock().unwrap_or_else(|e| e.into_inner());
+        let configs = handle.ech_retry.lock();
         configs.clone()
     }
 
@@ -2366,15 +2366,12 @@ fn open(
 ) -> Handle {
     let (jobs, queue) = mpsc::unbounded_channel();
     let (state, watching) = watch::channel(State::Connecting);
-    let ech_retry = Arc::new(Mutex::new(None));
+    let ech_retry = Arc::new(Ranked::new(crate::rank::LEAF, None));
     let retry_with = ech_retry.clone();
     let third_party = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let refused = third_party.clone();
     let (host, alternative) = (host.to_string(), alternative.to_string());
-    let ticket = tickets
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .remove(key);
+    let ticket = tickets.lock().remove(key);
     let (key, tickets) = (key.to_string(), tickets.clone());
     let spawned = std::thread::Builder::new()
         .name(format!("netweir-h3 {alternative}"))
@@ -2533,7 +2530,7 @@ async fn run(
     ticket: Ticket,
     mut queue: mpsc::UnboundedReceiver<Job>,
     state: &watch::Sender<State>,
-    ech_retry: &Mutex<Option<Vec<u8>>>,
+    ech_retry: &Ranked<Option<Vec<u8>>>,
     third_party: &std::sync::atomic::AtomicBool,
     for_request: bool,
     happy_eyeballs: bool,
@@ -2695,11 +2692,7 @@ async fn run(
                     state.send_replace(State::Connected);
                 }
                 Http3ClientEvent::ResumptionToken(token) => {
-                    ticket
-                        .tickets
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .insert(ticket.key.clone(), token);
+                    ticket.tickets.lock().insert(ticket.key.clone(), token);
                 }
                 Http3ClientEvent::StateChange(
                     closed @ (Http3State::Closing(_) | Http3State::Closed(_)),
@@ -2733,7 +2726,7 @@ async fn run(
                     // connection failed: a request woken by that reads them
                     // (Routes::ech_retry) to try the record again with.
                     if let Some(configs) = retry_with.clone() {
-                        *ech_retry.lock().unwrap_or_else(|e| e.into_inner()) = Some(configs);
+                        *ech_retry.lock() = Some(configs);
                     }
                     #[cfg(feature = "test-hooks")]
                     test_hooks::pause(&test_hooks::ECH_RETRY_TO_FAILED);
@@ -2929,11 +2922,7 @@ async fn run(
             closing = true;
             // A ticket neqo was still holding back for a NEW_TOKEN frame.
             if let Some(token) = client.take_resumption_token(Instant::now()) {
-                ticket
-                    .tickets
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .insert(ticket.key.clone(), token);
+                ticket.tickets.lock().insert(ticket.key.clone(), token);
             }
             client.close(Instant::now(), 0x100, "");
         }
@@ -3157,11 +3146,19 @@ mod tests {
         routes.mark_broken(site, to);
         assert!(!routes.chrome_sends_early(site, to));
         let key = (site.to_string(), to.to_string());
-        routes.broken.lock().unwrap().get_mut(&key).unwrap().until = Some(Instant::now());
+        routes
+            .shared
+            .field(|s| &s.broken, |s| &mut s.broken)
+            .get_mut(&key)
+            .unwrap()
+            .until = Some(Instant::now());
         assert!(!routes.chrome_sends_early(site, to));
         assert!(routes.chrome_sends_early(site, "other.example:443"));
         // A handshake that confirms it forgets it was ever broken.
-        routes.broken.lock().unwrap().remove(&key);
+        routes
+            .shared
+            .field(|s| &s.broken, |s| &mut s.broken)
+            .remove(&key);
         assert!(routes.chrome_sends_early(site, to));
     }
 
@@ -3208,14 +3205,13 @@ mod tests {
                 jobs,
                 thread: Arc::default(),
                 state: state_now,
-                ech_retry: Arc::default(),
+                ech_retry: Arc::new(crate::rank::Ranked::new(crate::rank::LEAF, None)),
                 third_party: Arc::default(),
                 attempts: Arc::default(),
             };
             routes
-                .connections
-                .lock()
-                .unwrap()
+                .shared
+                .field(|s| &s.connections, |s| &mut s.connections)
                 .insert(key.clone(), handle);
             assert_eq!(
                 routes.ruled_out_h3(&route, "origin.example"),
@@ -3297,15 +3293,15 @@ mod tests {
     }
 
     #[test]
-    fn broken_and_connections_are_never_held_together() {
-        // netweir 0.12.0 could freeze a Chrome profile's requests for good:
+    fn choosing_and_opening_take_the_one_lock_once() {
+        // netweir 0.12.0 froze a Chrome profile's requests for good:
         // `alternative_chrome` held `broken` while it waited for
         // `connections`, and `connection` held `connections` while it waited
-        // for `broken`. Each side here waits on the lock the test holds, and
-        // the test checks it isn't holding the other one meanwhile.
+        // for `broken`. The route state is one ranked lock now, and in tests
+        // taking it again while it's held panics instead of hanging, so
+        // driving both from many threads at once is the check.
         use super::{Routes, Stack, Trust, Validate};
         use std::sync::Arc;
-        use std::time::Duration;
         let validate: Validate = Arc::new(|_, _| Box::pin(async { false }));
         let tls = Arc::new(
             crate::profile::Profile::named("chrome-157-macos")
@@ -3322,45 +3318,34 @@ mod tests {
             None,
         ));
         let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
+            .worker_threads(2)
             .enable_all()
             .build()
             .unwrap();
-        let settle = || std::thread::sleep(Duration::from_millis(200));
-        // Once QUIC has worked on the network, `chrome_sends_early` reads
-        // `broken`, which is when `connection` takes both.
         routes
             .quic_worked
             .store(true, std::sync::atomic::Ordering::Relaxed);
-
-        let broken = routes.broken.lock().unwrap();
-        let (r, handle) = (routes.clone(), runtime.handle().clone());
-        let opening = std::thread::spawn(move || {
-            let _entered = handle.enter();
-            r.connection("site", "origin.example", "h3.example:443", None, false);
-        });
-        settle();
-        assert!(
-            routes.connections.try_lock().is_ok(),
-            "connection held `connections` while it waited for `broken`"
-        );
-        drop(broken);
-        opening.join().unwrap();
-
         let origin = url::Url::parse("https://origin.example/").unwrap();
         routes.learn_chrome("site", &origin, "h3=\":443\"; ma=86400");
-        let connections = routes.connections.lock().unwrap();
-        let r = routes.clone();
-        let choosing = std::thread::spawn(move || {
-            r.alternative_chrome("site", "https://origin.example");
-        });
-        settle();
-        assert!(
-            routes.broken.try_lock().is_ok(),
-            "alternative_chrome held `broken` while it waited for `connections`"
-        );
-        drop(connections);
-        choosing.join().unwrap();
+        let workers: Vec<_> = (0..8)
+            .map(|i| {
+                let (r, handle) = (routes.clone(), runtime.handle().clone());
+                std::thread::spawn(move || {
+                    let _entered = handle.enter();
+                    for n in 0..50 {
+                        if (i + n) % 2 == 0 {
+                            r.connection("site", "origin.example", "h3.example:443", None, false);
+                            r.mark_broken("site", "h3.example:443");
+                        } else {
+                            r.alternative_chrome("site", "https://origin.example");
+                        }
+                    }
+                })
+            })
+            .collect();
+        for w in workers {
+            w.join().expect("a lock was taken out of order");
+        }
     }
 }
 

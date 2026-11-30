@@ -1,0 +1,6 @@
+# A ranked lock's guard held across an await could block a worker thread
+# on a lock that task holds (see crates/netweir-core/src/rank.rs).
+await-holding-invalid-types = [
+    { path = "netweir_core::rank::Guard", reason = "drop the ranked lock before the await" },
+    { path = "netweir_core::rank::Field", reason = "drop the ranked lock before the await" },
+]
