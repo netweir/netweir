@@ -1223,33 +1223,42 @@ impl Routes {
         let key = (partition.to_string(), origin.to_string());
         let list = all.get_mut(&key)?;
         list.retain(|(_, expires)| now < *expires);
-        let broken = self.broken.lock().unwrap_or_else(|e| e.into_inner());
-        let connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
-        let mut chosen = None;
-        for (e, _) in list.iter().filter(|(e, _)| e.protocol == "h3") {
-            let to_host = if e.host.is_empty() {
-                host.as_str()
-            } else {
-                e.host.as_str()
-            };
-            let to = format!("{to_host}:{}", e.port);
-            if broken
-                .get(&(partition.to_string(), to.clone()))
-                .is_some_and(|b| b.is_broken(now))
-                || crate::h3_chrome::RESTRICTED_PORTS.contains(&e.port)
-                || (e.port >= 1024 && port < 1024)
-            {
-                continue;
-            }
-            let up = connections
-                .get(&format!("{partition} {host} {to}"))
-                .is_some_and(|h| h.usable() && h.taking_requests());
-            if up {
-                chosen = Some(to);
-                break;
-            }
-            chosen.get_or_insert(to);
-        }
+        // `broken` and `connections` are never held together: `connection`
+        // reads `broken` (through `chrome_sends_early`) and then takes
+        // `connections`, so holding both here deadlocked the two.
+        let candidates: Vec<String> = {
+            let broken = self.broken.lock().unwrap_or_else(|e| e.into_inner());
+            list.iter()
+                .filter(|(e, _)| e.protocol == "h3")
+                .filter_map(|(e, _)| {
+                    let to_host = if e.host.is_empty() {
+                        host.as_str()
+                    } else {
+                        e.host.as_str()
+                    };
+                    let to = format!("{to_host}:{}", e.port);
+                    let skip = broken
+                        .get(&(partition.to_string(), to.clone()))
+                        .is_some_and(|b| b.is_broken(now))
+                        || crate::h3_chrome::RESTRICTED_PORTS.contains(&e.port)
+                        || (e.port >= 1024 && port < 1024);
+                    (!skip).then_some(to)
+                })
+                .collect()
+        };
+        drop(all);
+        let chosen = {
+            let connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
+            candidates
+                .iter()
+                .find(|to| {
+                    connections
+                        .get(&format!("{partition} {host} {to}"))
+                        .is_some_and(|h| h.usable() && h.taking_requests())
+                })
+                .or(candidates.first())
+                .cloned()
+        };
         chosen.map(|alternative| Route {
             partition: partition.to_string(),
             alternative,
@@ -1857,6 +1866,9 @@ impl Routes {
         for_request: bool,
     ) -> Handle {
         let key = connection_key(partition, host, alternative, ech);
+        // Read before `connections` is taken: it locks `broken`, which
+        // `alternative_chrome` takes first.
+        let sends_early = self.chrome_sends_early(partition, alternative);
         let mut connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(handle) = connections.get(&key)
             && handle.usable()
@@ -1900,7 +1912,7 @@ impl Routes {
                 crate::h3_chrome::Browser::Chrome,
                 self.trust.clone(),
                 &self.chrome_tickets,
-                self.chrome_sends_early(partition, alternative),
+                sends_early,
             ),
             Stack::Safari(tls) => crate::h3_chrome::open(
                 host,
@@ -3282,6 +3294,73 @@ mod tests {
         let response = decompressed(response, Some(accept)).await;
         let body = wreq::Body::from(response).collect().await.unwrap();
         assert_eq!(&body.to_bytes()[..], b"hello over HTTP/3");
+    }
+
+    #[test]
+    fn broken_and_connections_are_never_held_together() {
+        // netweir 0.12.0 could freeze a Chrome profile's requests for good:
+        // `alternative_chrome` held `broken` while it waited for
+        // `connections`, and `connection` held `connections` while it waited
+        // for `broken`. Each side here waits on the lock the test holds, and
+        // the test checks it isn't holding the other one meanwhile.
+        use super::{Routes, Stack, Trust, Validate};
+        use std::sync::Arc;
+        use std::time::Duration;
+        let validate: Validate = Arc::new(|_, _| Box::pin(async { false }));
+        let tls = Arc::new(
+            crate::profile::Profile::named("chrome-157-macos")
+                .unwrap()
+                .tls
+                .clone(),
+        );
+        let routes = Arc::new(Routes::new(
+            Trust::new(false, None, crate::profile::Roots::Chromium, &[], &[]).unwrap(),
+            validate,
+            Arc::default(),
+            None,
+            Stack::Chrome(tls),
+            None,
+        ));
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        let settle = || std::thread::sleep(Duration::from_millis(200));
+        // Once QUIC has worked on the network, `chrome_sends_early` reads
+        // `broken`, which is when `connection` takes both.
+        routes
+            .quic_worked
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+
+        let broken = routes.broken.lock().unwrap();
+        let (r, handle) = (routes.clone(), runtime.handle().clone());
+        let opening = std::thread::spawn(move || {
+            let _entered = handle.enter();
+            r.connection("site", "origin.example", "h3.example:443", None, false);
+        });
+        settle();
+        assert!(
+            routes.connections.try_lock().is_ok(),
+            "connection held `connections` while it waited for `broken`"
+        );
+        drop(broken);
+        opening.join().unwrap();
+
+        let origin = url::Url::parse("https://origin.example/").unwrap();
+        routes.learn_chrome("site", &origin, "h3=\":443\"; ma=86400");
+        let connections = routes.connections.lock().unwrap();
+        let r = routes.clone();
+        let choosing = std::thread::spawn(move || {
+            r.alternative_chrome("site", "https://origin.example");
+        });
+        settle();
+        assert!(
+            routes.broken.try_lock().is_ok(),
+            "alternative_chrome held `broken` while it waited for `connections`"
+        );
+        drop(connections);
+        choosing.join().unwrap();
     }
 }
 
