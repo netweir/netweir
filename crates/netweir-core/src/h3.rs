@@ -2717,6 +2717,12 @@ async fn run(
                     let broken = matches!(closed, Http3State::Closing(_))
                         && !closing
                         && protocol_error(reason);
+                    // The configurations go in before the state says the
+                    // connection failed: a request woken by that reads them
+                    // (Routes::ech_retry) to try the record again with.
+                    if let Some(configs) = retry_with.clone() {
+                        *ech_retry.lock().unwrap_or_else(|e| e.into_inner()) = Some(configs);
+                    }
                     state.send_replace(match (ready, broken) {
                         (true, true) => State::Broken,
                         (true, false) => State::Closed,
@@ -2732,9 +2738,6 @@ async fn run(
                             exclude: !cert_rejected && retry_with.is_none() && !had_early,
                         },
                     });
-                    if let Some(configs) = retry_with {
-                        *ech_retry.lock().unwrap_or_else(|e| e.into_inner()) = Some(configs);
-                    }
                     for (_, s) in streams.drain() {
                         end(s, FetchError::new(kind, why.clone()));
                     }
