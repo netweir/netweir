@@ -1,12 +1,12 @@
 [
   {
-    "connection": 1,
+    "connection": 0,
     "request": 0,
-    "ja4": "t13d2013h1_a09f3c656075_7f0f34a4126d",
+    "ja4": "t13d2013h2_a09f3c656075_7f0f34a4126d",
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        10794,
+        60138,
         4866,
         4867,
         4865,
@@ -29,7 +29,7 @@
         10
       ],
       "extensions": [
-        6682,
+        39578,
         0,
         23,
         65281,
@@ -43,19 +43,20 @@
         45,
         43,
         27,
-        43690
+        35466
       ],
       "server_name": "localhost",
       "alpn": [
+        "h2",
         "http/1.1"
       ],
       "supported_versions": [
-        64250,
+        19018,
         772,
         771
       ],
       "supported_groups": [
-        60138,
+        39578,
         4588,
         29,
         23,
@@ -63,7 +64,7 @@
         25
       ],
       "key_share_groups": [
-        60138,
+        39578,
         4588,
         29
       ],
@@ -91,15 +92,24 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
     "path": "/?set=nw",
+    "method": "GET",
+    "body": "",
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8472"
       ],
       [
         "Sec-Fetch-Dest",
@@ -107,7 +117,7 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Accept",
@@ -132,150 +142,6 @@
       [
         "Accept-Encoding",
         "gzip, deflate, br, zstd"
-      ],
-      [
-        "Connection",
-        "keep-alive"
-      ]
-    ]
-  },
-  {
-    "connection": 1,
-    "request": 1,
-    "ja4": "t13d2013h1_a09f3c656075_7f0f34a4126d",
-    "client_hello": {
-      "legacy_version": 771,
-      "ciphers": [
-        10794,
-        4866,
-        4867,
-        4865,
-        49196,
-        49195,
-        52393,
-        49200,
-        49199,
-        52392,
-        49162,
-        49161,
-        49172,
-        49171,
-        157,
-        156,
-        53,
-        47,
-        49160,
-        49170,
-        10
-      ],
-      "extensions": [
-        6682,
-        0,
-        23,
-        65281,
-        10,
-        11,
-        16,
-        5,
-        13,
-        18,
-        51,
-        45,
-        43,
-        27,
-        43690
-      ],
-      "server_name": "localhost",
-      "alpn": [
-        "http/1.1"
-      ],
-      "supported_versions": [
-        64250,
-        772,
-        771
-      ],
-      "supported_groups": [
-        60138,
-        4588,
-        29,
-        23,
-        24,
-        25
-      ],
-      "key_share_groups": [
-        60138,
-        4588,
-        29
-      ],
-      "signature_algorithms": [
-        1027,
-        2052,
-        1025,
-        1283,
-        2053,
-        2053,
-        1281,
-        2054,
-        1537,
-        513
-      ],
-      "cert_compression": [
-        1
-      ],
-      "alps": [],
-      "psk_modes": [
-        1
-      ],
-      "ec_point_formats": [
-        0
-      ],
-      "record_size_limit": null,
-      "delegated_credentials": null,
-      "trust_anchors": null
-    },
-    "protocol": "http/1.1",
-    "http2": null,
-    "path": "/",
-    "headers": [
-      [
-        "Host",
-        "localhost:8444"
-      ],
-      [
-        "Sec-Fetch-Dest",
-        "document"
-      ],
-      [
-        "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
-      ],
-      [
-        "Accept",
-        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-      ],
-      [
-        "Sec-Fetch-Site",
-        "none"
-      ],
-      [
-        "Sec-Fetch-Mode",
-        "navigate"
-      ],
-      [
-        "Accept-Language",
-        "en-US,en;q=0.9"
-      ],
-      [
-        "Priority",
-        "u=0, i"
-      ],
-      [
-        "Accept-Encoding",
-        "gzip, deflate, br, zstd"
-      ],
-      [
-        "Cookie",
-        "nw=1"
       ],
       [
         "Connection",
@@ -313,7 +179,7 @@
         10
       ],
       "extensions": [
-        6682,
+        39578,
         0,
         23,
         65281,
@@ -335,12 +201,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        51914,
+        19018,
         772,
         771
       ],
       "supported_groups": [
-        56026,
+        39578,
         4588,
         29,
         23,
@@ -348,7 +214,7 @@
         25
       ],
       "key_share_groups": [
-        56026,
+        39578,
         4588,
         29
       ],
@@ -376,15 +242,24 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
-    "path": "/redirect?to=https://127.0.0.1:8444/after&set=r",
+    "path": "/",
+    "method": "GET",
+    "body": "",
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8472"
       ],
       [
         "Sec-Fetch-Dest",
@@ -392,7 +267,161 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+      ],
+      [
+        "Accept",
+        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      ],
+      [
+        "Sec-Fetch-Site",
+        "none"
+      ],
+      [
+        "Sec-Fetch-Mode",
+        "navigate"
+      ],
+      [
+        "Accept-Language",
+        "en-US,en;q=0.9"
+      ],
+      [
+        "Priority",
+        "u=0, i"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate, br, zstd"
+      ],
+      [
+        "Cookie",
+        "nw=1"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ]
+  },
+  {
+    "connection": 0,
+    "request": 2,
+    "ja4": "t13d2013h2_a09f3c656075_7f0f34a4126d",
+    "client_hello": {
+      "legacy_version": 771,
+      "ciphers": [
+        60138,
+        4866,
+        4867,
+        4865,
+        49196,
+        49195,
+        52393,
+        49200,
+        49199,
+        52392,
+        49162,
+        49161,
+        49172,
+        49171,
+        157,
+        156,
+        53,
+        47,
+        49160,
+        49170,
+        10
+      ],
+      "extensions": [
+        39578,
+        0,
+        23,
+        65281,
+        10,
+        11,
+        16,
+        5,
+        13,
+        18,
+        51,
+        45,
+        43,
+        27,
+        35466
+      ],
+      "server_name": "localhost",
+      "alpn": [
+        "h2",
+        "http/1.1"
+      ],
+      "supported_versions": [
+        19018,
+        772,
+        771
+      ],
+      "supported_groups": [
+        39578,
+        4588,
+        29,
+        23,
+        24,
+        25
+      ],
+      "key_share_groups": [
+        39578,
+        4588,
+        29
+      ],
+      "signature_algorithms": [
+        1027,
+        2052,
+        1025,
+        1283,
+        2053,
+        2053,
+        1281,
+        2054,
+        1537,
+        513
+      ],
+      "cert_compression": [
+        1
+      ],
+      "alps": [],
+      "psk_modes": [
+        1
+      ],
+      "ec_point_formats": [
+        0
+      ],
+      "record_size_limit": null,
+      "delegated_credentials": null,
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
+    },
+    "protocol": "http/1.1",
+    "http2": null,
+    "path": "/redirect?to=https://127.0.0.1:8472/after&set=r",
+    "method": "GET",
+    "body": "",
+    "headers": [
+      [
+        "Host",
+        "localhost:8472"
+      ],
+      [
+        "Sec-Fetch-Dest",
+        "document"
+      ],
+      [
+        "User-Agent",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Accept",
@@ -435,7 +464,7 @@
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        6682,
+        51914,
         4866,
         4867,
         4865,
@@ -458,7 +487,7 @@
         10
       ],
       "extensions": [
-        19018,
+        64250,
         23,
         65281,
         10,
@@ -471,7 +500,7 @@
         45,
         43,
         27,
-        43690
+        35466
       ],
       "server_name": null,
       "alpn": [
@@ -479,12 +508,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        19018,
+        2570,
         772,
         771
       ],
       "supported_groups": [
-        35466,
+        51914,
         4588,
         29,
         23,
@@ -492,7 +521,7 @@
         25
       ],
       "key_share_groups": [
-        35466,
+        51914,
         4588,
         29
       ],
@@ -520,15 +549,24 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
     "path": "/after",
+    "method": "GET",
+    "body": "",
     "headers": [
       [
         "Host",
-        "127.0.0.1:8444"
+        "127.0.0.1:8472"
       ],
       [
         "Accept",
@@ -544,7 +582,7 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Accept-Language",
@@ -569,13 +607,13 @@
     ]
   },
   {
-    "connection": 1,
-    "request": 2,
-    "ja4": "t13d2013h1_a09f3c656075_7f0f34a4126d",
+    "connection": 0,
+    "request": 3,
+    "ja4": "t13d2013h2_a09f3c656075_7f0f34a4126d",
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        10794,
+        60138,
         4866,
         4867,
         4865,
@@ -598,7 +636,7 @@
         10
       ],
       "extensions": [
-        6682,
+        39578,
         0,
         23,
         65281,
@@ -612,19 +650,20 @@
         45,
         43,
         27,
-        43690
+        35466
       ],
       "server_name": "localhost",
       "alpn": [
+        "h2",
         "http/1.1"
       ],
       "supported_versions": [
-        64250,
+        19018,
         772,
         771
       ],
       "supported_groups": [
-        60138,
+        39578,
         4588,
         29,
         23,
@@ -632,7 +671,7 @@
         25
       ],
       "key_share_groups": [
-        60138,
+        39578,
         4588,
         29
       ],
@@ -660,15 +699,24 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
-    "path": "/redirect?to=https://localhost:8444/final&set=s",
+    "path": "/redirect?to=https://localhost:8472/final&set=s",
+    "method": "GET",
+    "body": "",
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8472"
       ],
       [
         "Sec-Fetch-Dest",
@@ -676,7 +724,7 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Accept",
@@ -714,7 +762,7 @@
   },
   {
     "connection": 0,
-    "request": 2,
+    "request": 4,
     "ja4": "t13d2013h2_a09f3c656075_7f0f34a4126d",
     "client_hello": {
       "legacy_version": 771,
@@ -742,7 +790,7 @@
         10
       ],
       "extensions": [
-        6682,
+        39578,
         0,
         23,
         65281,
@@ -764,12 +812,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        51914,
+        19018,
         772,
         771
       ],
       "supported_groups": [
-        56026,
+        39578,
         4588,
         29,
         23,
@@ -777,7 +825,7 @@
         25
       ],
       "key_share_groups": [
-        56026,
+        39578,
         4588,
         29
       ],
@@ -805,15 +853,24 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
     "path": "/final",
+    "method": "GET",
+    "body": "",
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8472"
       ],
       [
         "Accept",
@@ -829,7 +886,7 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Accept-Language",

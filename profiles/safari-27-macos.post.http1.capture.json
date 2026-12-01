@@ -6,7 +6,7 @@
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        19018,
+        10794,
         4866,
         4867,
         4865,
@@ -29,7 +29,7 @@
         10
       ],
       "extensions": [
-        35466,
+        6682,
         0,
         23,
         65281,
@@ -43,7 +43,7 @@
         45,
         43,
         27,
-        64250
+        2570
       ],
       "server_name": "localhost",
       "alpn": [
@@ -51,12 +51,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        43690,
+        10794,
         772,
         771
       ],
       "supported_groups": [
-        19018,
+        14906,
         4588,
         29,
         23,
@@ -64,7 +64,7 @@
         25
       ],
       "key_share_groups": [
-        19018,
+        14906,
         4588,
         29
       ],
@@ -92,7 +92,14 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
@@ -102,7 +109,7 @@
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8474"
       ],
       [
         "Accept",
@@ -114,7 +121,7 @@
       ],
       [
         "Origin",
-        "https://localhost:8444"
+        "https://localhost:8474"
       ],
       [
         "Sec-Fetch-Site",
@@ -126,11 +133,11 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Referer",
-        "https://localhost:8444/form"
+        "https://localhost:8474/form?auto"
       ],
       [
         "Sec-Fetch-Dest",
@@ -169,7 +176,7 @@
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        19018,
+        10794,
         4866,
         4867,
         4865,
@@ -192,7 +199,7 @@
         10
       ],
       "extensions": [
-        35466,
+        6682,
         0,
         23,
         65281,
@@ -206,7 +213,7 @@
         45,
         43,
         27,
-        64250
+        2570
       ],
       "server_name": "localhost",
       "alpn": [
@@ -214,12 +221,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        43690,
+        10794,
         772,
         771
       ],
       "supported_groups": [
-        19018,
+        14906,
         4588,
         29,
         23,
@@ -227,7 +234,7 @@
         25
       ],
       "key_share_groups": [
-        19018,
+        14906,
         4588,
         29
       ],
@@ -255,7 +262,14 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
@@ -265,7 +279,7 @@
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8474"
       ],
       [
         "Accept",
@@ -277,7 +291,7 @@
       ],
       [
         "Origin",
-        "https://localhost:8444"
+        "https://localhost:8474"
       ],
       [
         "Sec-Fetch-Site",
@@ -289,11 +303,11 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Referer",
-        "https://localhost:8444/fetch"
+        "https://localhost:8474/fetch"
       ],
       [
         "Sec-Fetch-Dest",
@@ -332,7 +346,7 @@
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        19018,
+        10794,
         4866,
         4867,
         4865,
@@ -355,7 +369,7 @@
         10
       ],
       "extensions": [
-        35466,
+        6682,
         0,
         23,
         65281,
@@ -369,7 +383,7 @@
         45,
         43,
         27,
-        64250
+        2570
       ],
       "server_name": "localhost",
       "alpn": [
@@ -377,12 +391,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        43690,
+        10794,
         772,
         771
       ],
       "supported_groups": [
-        19018,
+        14906,
         4588,
         29,
         23,
@@ -390,7 +404,7 @@
         25
       ],
       "key_share_groups": [
-        19018,
+        14906,
         4588,
         29
       ],
@@ -418,17 +432,24 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
-    "path": "/redirect?to=/after",
+    "path": "/redirect?to=/after&code=302",
     "method": "POST",
     "body": "user=ada",
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8474"
       ],
       [
         "Accept",
@@ -440,7 +461,7 @@
       ],
       [
         "Origin",
-        "https://localhost:8444"
+        "https://localhost:8474"
       ],
       [
         "Sec-Fetch-Site",
@@ -452,11 +473,11 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Referer",
-        "https://localhost:8444/form-redirect"
+        "https://localhost:8474/form-redirect?code=302"
       ],
       [
         "Sec-Fetch-Dest",
@@ -495,7 +516,7 @@
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        19018,
+        10794,
         4866,
         4867,
         4865,
@@ -518,7 +539,7 @@
         10
       ],
       "extensions": [
-        35466,
+        6682,
         0,
         23,
         65281,
@@ -532,7 +553,7 @@
         45,
         43,
         27,
-        64250
+        2570
       ],
       "server_name": "localhost",
       "alpn": [
@@ -540,12 +561,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        43690,
+        10794,
         772,
         771
       ],
       "supported_groups": [
-        19018,
+        14906,
         4588,
         29,
         23,
@@ -553,7 +574,7 @@
         25
       ],
       "key_share_groups": [
-        19018,
+        14906,
         4588,
         29
       ],
@@ -581,7 +602,14 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
@@ -591,7 +619,7 @@
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8474"
       ],
       [
         "Accept",
@@ -611,7 +639,7 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Accept-Language",
@@ -623,7 +651,7 @@
       ],
       [
         "Referer",
-        "https://localhost:8444/form-redirect"
+        "https://localhost:8474/form-redirect?code=302"
       ],
       [
         "Accept-Encoding",
@@ -646,7 +674,7 @@
     "client_hello": {
       "legacy_version": 771,
       "ciphers": [
-        19018,
+        10794,
         4866,
         4867,
         4865,
@@ -669,7 +697,7 @@
         10
       ],
       "extensions": [
-        35466,
+        6682,
         0,
         23,
         65281,
@@ -683,7 +711,7 @@
         45,
         43,
         27,
-        64250
+        2570
       ],
       "server_name": "localhost",
       "alpn": [
@@ -691,12 +719,12 @@
         "http/1.1"
       ],
       "supported_versions": [
-        43690,
+        10794,
         772,
         771
       ],
       "supported_groups": [
-        19018,
+        14906,
         4588,
         29,
         23,
@@ -704,7 +732,7 @@
         25
       ],
       "key_share_groups": [
-        19018,
+        14906,
         4588,
         29
       ],
@@ -732,7 +760,14 @@
       ],
       "record_size_limit": null,
       "delegated_credentials": null,
-      "trust_anchors": null
+      "trust_anchors": null,
+      "grease_extension_lengths": [
+        0,
+        1
+      ],
+      "grease_key_share_lengths": [
+        1
+      ]
     },
     "protocol": "http/1.1",
     "http2": null,
@@ -742,7 +777,7 @@
     "headers": [
       [
         "Host",
-        "localhost:8444"
+        "localhost:8474"
       ],
       [
         "Sec-Fetch-Dest",
@@ -750,7 +785,7 @@
       ],
       [
         "User-Agent",
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
       ],
       [
         "Accept",
@@ -758,7 +793,7 @@
       ],
       [
         "Referer",
-        "https://localhost:8444/link"
+        "https://localhost:8474/link?auto"
       ],
       [
         "Sec-Fetch-Site",

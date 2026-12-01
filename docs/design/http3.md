@@ -847,9 +847,9 @@ and its picture on a QUIC connection that resumed the first. That gives
 ten QUIC connections, five fresh and five resumed. 43 more connections,
 not committed, were recorded for the transport parameters' order.
 
-The profile is Safari 27.0's headers. 27.2 sent the same TCP ClientHello
-(JA4 `t13d2013h2_a09f3c656075_7f0f34a4126d`) and the same headers but
-for the version in its User-Agent, which the test takes from the profile.
+The profile is Safari 27.2's headers, and its TCP ClientHello (JA4
+`t13d2013h2_a09f3c656075_7f0f34a4126d`) is the one these connections
+sent over TCP.
 
 ### The stack
 

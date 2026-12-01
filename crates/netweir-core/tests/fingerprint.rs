@@ -159,17 +159,19 @@ async fn navigations_over_http1_are_indistinguishable() {
         let fetcher = local_fetcher(&name);
         // A first request can't know a host lacks HTTP/2 (see
         // Fetcher::expects_http2), so let netweir meet both hosts first.
-        // Safari had met localhost over HTTP/1.1 before this navigation
-        // (and so offered it only http/1.1), but not 127.0.0.1.
+        // Safari hadn't met either: it offered h2 on its first connection
+        // and kept to it, so netweir meets them in the scenario instead.
         let remembers = Profile::named(&name).unwrap().remembers_http1;
-        let mut warm = vec![format!("https://localhost:{port}/warm")];
         if !remembers {
-            warm.push(format!("https://127.0.0.1:{port}/warm"));
+            let warm = [
+                format!("https://localhost:{port}/warm"),
+                format!("https://127.0.0.1:{port}/warm"),
+            ];
+            run(&fetcher, &mut server, &warm).await;
         }
-        run(&fetcher, &mut server, &warm).await;
         let actual = run(&fetcher, &mut server, &scenario(port)).await;
         let expected = if remembers {
-            either_pooled_connection(expected, &actual)
+            learned_http1(expected, &actual)
         } else {
             expected
         };
@@ -312,80 +314,58 @@ async fn too_many_redirects_is_an_error_not_a_loop() {
     );
 }
 
-/// Safari kept two connections to localhost: one opened before it learned
-/// the origin was HTTP/1.1-only, which still carries the h2 offer, and one
-/// opened after. Which of the two a request rides is Safari's pooling, not
-/// something a site can tell apart, so a request Safari sent on a
-/// connection opened before the scenario may carry either connection's
-/// ALPN offer, as long as Safari made that offer to the same host and
-/// netweir sent it on a connection it had already used. A new connection
-/// is held to Safari's offer exactly.
-fn either_pooled_connection(mut expected: Vec<Capture>, actual: &[Capture]) -> Vec<Capture> {
-    let opened_here = |c: &Capture| {
-        expected
-            .iter()
-            .any(|o| o.connection == c.connection && o.request == 0)
-    };
-    let pooled: Vec<bool> = expected.iter().map(|e| !opened_here(e)).collect();
-    let offers: Vec<(Option<String>, Vec<String>, String)> = expected
-        .iter()
-        .map(|e| {
-            let hello = &e.client_hello;
-            (hello.server_name.clone(), hello.alpn.clone(), e.ja4.clone())
-        })
-        .collect();
-    for ((e, a), pooled) in expected.iter_mut().zip(actual).zip(pooled) {
-        if !pooled || a.request == 0 {
-            continue;
-        }
-        let host = &e.client_hello.server_name;
-        if let Some((_, alpn, ja4)) = offers
-            .iter()
-            .find(|(h, alpn, _)| h == host && *alpn == a.client_hello.alpn)
-        {
-            e.client_hello.alpn = alpn.clone();
-            e.ja4 = ja4.clone();
-        }
-    }
-    expected
-}
-
-/// What the browsers did after the navigations, in the post captures:
-/// submitted a form, posted JSON from a script, signed in through a form
-/// answered with a redirect, and followed a link. Each on the page that
-/// started it.
-async fn post_scenario(fetcher: &Fetcher, server: &mut Server) -> Vec<Capture> {
+/// What the browsers did after the navigations, in the post captures
+/// (`recording`): submitted a form, posted JSON from a script, signed in
+/// through a form answered with a redirect, and followed a link. Each to
+/// the path, and from the page, the recording has.
+async fn post_scenario(
+    fetcher: &Fetcher,
+    server: &mut Server,
+    recording: &[Capture],
+) -> Vec<Capture> {
     let base = format!("https://localhost:{}", server.port);
     let page = |path: &str| format!("{base}{path}");
+    let path = |i: usize| recording[i].path.clone();
+    let from = |i: usize| {
+        let referer = recording[i]
+            .headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case("referer"))
+            .map(|(_, v)| v.as_str())
+            .expect("a Referer");
+        let at = referer.find("://").unwrap() + 3;
+        let at = at + referer[at..].find('/').unwrap();
+        page(&referer[at..])
+    };
     // The cookie the captured requests carry.
     fetcher.get(&page("/?set=nw"), &[]).await.unwrap();
     server.next().await.unwrap();
     let steps = [
         (
-            "/submitted",
-            Outgoing::form(b"q=rust&page=2".to_vec(), None, Some(page("/form"))),
+            path(0),
+            Outgoing::form(b"q=rust&page=2".to_vec(), None, Some(from(0))),
             1,
         ),
         (
-            "/api",
+            path(1),
             Outgoing::fetch(
                 "POST",
                 Some(br#"{"q":"rust","page":2}"#.to_vec()),
                 Some("application/json".into()),
-                Some(page("/fetch")),
+                Some(from(1)),
             ),
             1,
         ),
         (
-            "/redirect?to=/after",
-            Outgoing::form(b"user=ada".to_vec(), None, Some(page("/form-redirect"))),
+            path(2),
+            Outgoing::form(b"user=ada".to_vec(), None, Some(from(2))),
             2,
         ),
-        ("/linked", Outgoing::link(page("/link")), 1),
+        (path(4), Outgoing::link(from(4)), 1),
     ];
     let mut seen = Vec::new();
     for (path, outgoing, requests) in steps {
-        let response = fetcher.send(&page(path), &outgoing, &[]).await.unwrap();
+        let response = fetcher.send(&page(&path), &outgoing, &[]).await.unwrap();
         assert_eq!(response.status, 200, "{path}");
         for _ in 0..requests {
             seen.push(server.next().await.unwrap());
@@ -400,7 +380,7 @@ async fn forms_and_scripts_post_like_the_browser_over_http2() {
         let expected = recorded(&name, ".post").unwrap();
         let mut server = Server::start().await.unwrap();
         let fetcher = local_fetcher(&name);
-        let actual = post_scenario(&fetcher, &mut server).await;
+        let actual = post_scenario(&fetcher, &mut server, &expected).await;
         check(&name, false, &expected, &actual, "posting over HTTP/2");
     }
 }
@@ -418,7 +398,7 @@ async fn forms_and_scripts_post_like_the_browser_over_http1() {
             let warm = [format!("https://localhost:{}/warm", server.port)];
             run(&fetcher, &mut server, &warm).await;
         }
-        let actual = post_scenario(&fetcher, &mut server).await;
+        let actual = post_scenario(&fetcher, &mut server, &expected).await;
         let expected = if remembers {
             learned_http1(expected, &actual)
         } else {
@@ -430,8 +410,8 @@ async fn forms_and_scripts_post_like_the_browser_over_http1() {
 
 /// Safari sent the whole scenario on the connection it opened before it
 /// learned the server speaks only HTTP/1.1, which offered h2 too; any
-/// connection it opens after learning offers http/1.1 alone (the
-/// navigation capture shows one). netweir opens a new connection where
+/// connection it opens after learning offers http/1.1 alone (Safari 27.0
+/// was recorded opening one, before 27.2's captures replaced its). netweir opens a new connection where
 /// Safari kept the old one, so requests of netweir's on a connection it
 /// opened after learning carry the after-learning offer. Anything else
 /// about them must still match.
@@ -487,18 +467,16 @@ async fn image_scenario(fetcher: &Fetcher, server: &mut Server) -> Vec<Capture> 
 }
 
 /// The image captures of Chrome 154 and Firefox 156 were recorded from the
-/// browser a version on (Chrome 155, Firefox 157), and Safari's from
-/// Safari 27.2 (the profile is 27.0, whose other recordings this one
-/// matches but for the version). The headers whose value differs between
-/// the two versions are named here and taken from the profile's own
-/// `[image]` shape: for Chrome the User-Agent, the client hints and Accept
-/// (155 added image/jxl); for Firefox and Safari only the User-Agent.
+/// browser a version on (Chrome 155, Firefox 157). The headers whose value
+/// differs between the two versions are named here and taken from the
+/// profile's own `[image]` shape: for Chrome the User-Agent, the client
+/// hints and Accept (155 added image/jxl); for Firefox only the User-Agent.
 /// Their order and everything else, TLS and HTTP/2 included, must match
 /// the recording.
 fn recorded_a_version_on(profile: &str) -> &'static [&'static str] {
     match profile {
         "chrome-154-macos" => &["user-agent", "sec-ch-ua", "accept"],
-        "firefox-156-macos" | "safari-27-macos" => &["user-agent"],
+        "firefox-156-macos" => &["user-agent"],
         _ => &[],
     }
 }

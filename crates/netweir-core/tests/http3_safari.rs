@@ -27,30 +27,11 @@ const PRE_SHARED_KEY: u16 = 0x0029;
 /// starts them at a random one.
 const PARAMETERS: [u64; 7] = [4, 5, 6, 7, 9, 0xe, 0xf];
 
-/// The recording, with the profile's User-Agent in place of Safari
-/// 27.2's: the profile is Safari 27.0's headers, and 27.2's TCP
-/// ClientHello and headers are 27.0's but for the version in it.
+/// The recording, which the profile's headers match, User-Agent and all.
 fn recording() -> Vec<Capture> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join(format!("../../profiles/{PROFILE}.h3.capture.json"));
-    let mut captures: Vec<Capture> =
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let profile = Profile::named(PROFILE).unwrap();
-    let agent = profile
-        .headers
-        .iter()
-        .find(|(k, _)| k == "User-Agent")
-        .map(|(_, v)| v.clone())
-        .unwrap();
-    for c in &mut captures {
-        for (k, v) in &mut c.headers {
-            if k == "user-agent" {
-                assert!(v.contains("Version/27.2 "), "{v}");
-                *v = agent.clone();
-            }
-        }
-    }
-    captures
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
 fn options() -> FetchOptions {

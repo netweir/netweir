@@ -2,9 +2,10 @@
 #
 # Written from profiles/safari-27-macos.capture.json and
 # safari-27-macos.http1.capture.json, which the capture tool recorded from
-# Safari 27.0 over HTTP/2 and HTTP/1.1, driven through safaridriver through
-# the same four navigations as the other profiles: a page that sets a
-# cookie, a revisit, a cross-site redirect and a same-site redirect.
+# Safari 27.2 over HTTP/2 and HTTP/1.1, through the same four navigations
+# as the other profiles: a page that sets a cookie, a revisit, a cross-site
+# redirect and a same-site redirect. Safari 27.0, recorded the same way,
+# sent the same but for the version in its User-Agent.
 # netweir-core's fingerprint test replays them and fails if any request
 # differs, extension order included.
 
@@ -16,7 +17,7 @@ name = "safari-27-macos"
 headers = [
     ["Host", ""],
     ["Sec-Fetch-Dest", "document"],
-    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"],
     ["Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"],
     ["Sec-Fetch-Site", "none"],
     ["Sec-Fetch-Mode", "navigate"],
@@ -144,14 +145,15 @@ pseudo_header_order = ["method", "scheme", "authority", "path"]
 # What Safari sends following a link, submitting a form, running a page's
 # fetch(), and after a form's redirect; written from
 # safari-27-macos.post.capture.json and .post.http1.capture.json, which
-# recorded Safari 27.0 doing each. Empty values are filled per request.
+# recorded Safari 27.2 doing each, its forms and link clicked by the
+# pages' own script (`?auto`). Empty values are filled per request.
 # Safari sends Priority as an ordinary header over both protocols, and
 # gives a script's requests no HTTP/2 weight of their own.
 [link]
 headers = [
     ["Host", ""],
     ["Sec-Fetch-Dest", "document"],
-    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"],
     ["Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"],
     ["Referer", ""],
     ["Sec-Fetch-Site", ""],
@@ -171,7 +173,7 @@ headers = [
     ["Origin", ""],
     ["Sec-Fetch-Site", ""],
     ["Sec-Fetch-Mode", "navigate"],
-    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"],
     ["Referer", ""],
     ["Sec-Fetch-Dest", "document"],
     ["Content-Length", ""],
@@ -190,7 +192,7 @@ headers = [
     ["Origin", ""],
     ["Sec-Fetch-Site", ""],
     ["Sec-Fetch-Mode", "cors"],
-    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"],
     ["Referer", ""],
     ["Sec-Fetch-Dest", "empty"],
     ["Content-Length", ""],
@@ -210,7 +212,7 @@ headers = [
 headers = [
     ["Host", ""],
     ["Sec-Fetch-Dest", "empty"],
-    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"],
     ["Accept", "*/*"],
     ["Referer", ""],
     ["Sec-Fetch-Site", ""],
@@ -230,7 +232,7 @@ headers = [
 headers = [
     ["Host", ""],
     ["Sec-Fetch-Dest", "image"],
-    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"],
     ["Accept", "image/webp,image/avif,image/jxl,image/heic,image/heic-sequence,video/*;q=0.8,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5"],
     ["Referer", ""],
     ["Sec-Fetch-Site", ""],
@@ -250,7 +252,7 @@ headers = [
     ["Authorization", ""],
     ["Priority", "u=0, i"],
     ["Sec-Fetch-Mode", "navigate"],
-    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"],
     ["Accept-Language", "en-US,en;q=0.9"],
     ["Sec-Fetch-Dest", "document"],
     ["Referer", ""],
