@@ -267,14 +267,25 @@ fn fake_firefox() -> Option<(&'static str, Vec<u8>)> {
     }
     let (name, archive) = if cfg!(target_os = "macos") {
         let dmg = work.join("ff.dmg");
-        let ok = std::process::Command::new("hdiutil")
-            .args(["create", "-quiet", "-format", "UDZO", "-srcfolder"])
-            .arg(&tree)
-            .arg(&dmg)
-            .status()
-            .unwrap()
-            .success();
-        assert!(ok, "hdiutil create");
+        // hdiutil on CI runners fails now and then (once in 150 runs, run
+        // 46574467880) though nothing about the folder changed; try again,
+        // and say what it printed if it never works.
+        let mut last = String::new();
+        let made = (0..4).any(|try_| {
+            if try_ > 0 {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+            }
+            let _ = std::fs::remove_file(&dmg);
+            let out = std::process::Command::new("hdiutil")
+                .args(["create", "-format", "UDZO", "-srcfolder"])
+                .arg(&tree)
+                .arg(&dmg)
+                .output()
+                .unwrap();
+            last = String::from_utf8_lossy(&out.stderr).into_owned();
+            out.status.success()
+        });
+        assert!(made, "hdiutil create failed 4 times: {last}");
         ("Firefox%20159.0.1.dmg", dmg)
     } else if cfg!(windows) {
         let _ = std::fs::remove_dir_all(&work);
