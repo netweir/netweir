@@ -232,12 +232,15 @@ for a line about it.
 
 - Digest and other challenge schemes aren't supported: Basic is sent up
   front, and a 401 asking for Digest is returned as the page.
-- Safari's place for Authorization after a typed redirect isn't
-  recorded. Its login was recorded by script (`/auth-xhr`, since a login
-  in the address brings up Safari's prompt): on a navigation, an image, a
-  script's request, a form and the GET after the form's redirect
-  (`profiles/safari-27-macos.auth-script*.capture.json`), which the
-  profile follows. After a redirect from a typed address it still sends
-  Authorization after Safari's own headers.
+- Safari's logins and its 307 and 303 redirects after a form are
+  recorded over HTTP/2 and HTTP/1.1, not HTTP/3: Safari stayed on HTTP/2
+  for them. Over HTTP/3 Netweir sends the same order, as Safari's
+  recorded HTTP/3 logins (`profiles/safari-27-macos.auth-script.h3.capture.json`)
+  match its HTTP/2 ones. The login was recorded by script (`/auth-xhr`,
+  since a login in the address brings up Safari's prompt), with a cookie
+  held, on a typed address, the redirect from one, a navigation, an
+  image, a script's request, a form, and the request after a form's 302,
+  303 or 307 (`profiles/safari-27-macos.login-cookie*.capture.json` and
+  `.form-307*.capture.json`).
 - A CA file replaces the bundled roots rather than adding to them, as in
   requests; a crawl that needs both should put both in the file.

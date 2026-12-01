@@ -940,3 +940,156 @@ async fn a_login_goes_where_safari_puts_it() {
         }
     }
 }
+
+/// The requests in `recording` to `path` with `method`, in order.
+fn sent_to<'a>(recording: &'a [Capture], method: &str, path: &str) -> Vec<&'a Capture> {
+    recording
+        .iter()
+        .filter(|c| c.method == method && c.path == path)
+        .collect()
+}
+
+/// A typed address with a login and a cookie, and the redirect from one,
+/// as Safari 27.2 sent them over HTTP/2 and HTTP/1.1
+/// (profiles/safari-27-macos.login-cookie*.capture.json): Authorization
+/// after Accept on the typed request, after Sec-Fetch-Dest on the
+/// redirect's, with Priority moved up, and Cookie after Accept-Encoding.
+#[tokio::test]
+async fn a_typed_login_and_its_redirect_go_where_safari_puts_them() {
+    let name = "safari-27-macos";
+    for http1 in [false, true] {
+        let scenario = if http1 {
+            ".login-cookie.http1"
+        } else {
+            ".login-cookie"
+        };
+        let recording = recorded(name, scenario).unwrap();
+        let expected = [
+            sent_to(&recording, "GET", "/typed")[0],
+            sent_to(&recording, "GET", "/redirect?to=/after-typed")[0],
+            sent_to(&recording, "GET", "/after-typed")[0],
+        ];
+        let mut server = if http1 {
+            Server::start_http1(0).await
+        } else {
+            Server::start().await
+        }
+        .unwrap();
+        let fetcher = local_fetcher(name);
+        let base = format!("https://localhost:{}", server.port);
+        // The cookie Safari held, without a login.
+        fetcher
+            .send(&format!("{base}/?set=sid"), &Outgoing::navigate(), &[])
+            .await
+            .unwrap();
+        server.next().await.unwrap();
+        let mut typed = Outgoing::navigate();
+        typed.policy.auth = Some(recorded_login(expected[0]));
+        let mut actual = Vec::new();
+        for (path, requests) in [("/typed", 1), ("/redirect?to=/after-typed", 2)] {
+            let response = fetcher
+                .send(&format!("{base}{path}"), &typed, &[])
+                .await
+                .unwrap();
+            assert_eq!(response.status, 200, "{path}");
+            for _ in 0..requests {
+                actual.push(server.next().await.unwrap());
+            }
+        }
+        for (e, a) in expected.iter().zip(&actual) {
+            assert_eq!(
+                header_names(a),
+                header_names(e),
+                "{scenario}: {} differs from Safari's",
+                e.path
+            );
+        }
+    }
+}
+
+/// A form's POST answered with 307 goes again, body and all, in an order
+/// of its own, and in another with a login; one answered with 303 becomes
+/// the GET a 302's does. As Safari 27.2 sent them over HTTP/2 and HTTP/1.1
+/// (profiles/safari-27-macos.form-307*.capture.json without a login,
+/// .login-cookie*.capture.json with one).
+#[tokio::test]
+async fn a_form_redirected_with_307_or_303_goes_where_safari_puts_it() {
+    let name = "safari-27-macos";
+    for http1 in [false, true] {
+        let suffix = if http1 { ".http1" } else { "" };
+        let plain = recorded(name, &format!(".form-307{suffix}")).unwrap();
+        let login = recorded(name, &format!(".login-cookie{suffix}")).unwrap();
+        let mut server = if http1 {
+            Server::start_http1(0).await
+        } else {
+            Server::start().await
+        }
+        .unwrap();
+        let fetcher = local_fetcher(name);
+        let base = format!("https://localhost:{}", server.port);
+        fetcher
+            .send(&format!("{base}/?set=sid"), &Outgoing::navigate(), &[])
+            .await
+            .unwrap();
+        server.next().await.unwrap();
+        let held = recorded_login(sent_to(&login, "GET", "/typed")[0]);
+        let cases = [
+            (
+                "/redirect?to=/after&code=307",
+                &plain,
+                "/form-redirect?code=307",
+                "user=ada",
+                None,
+                sent_to(&plain, "POST", "/after")[0],
+            ),
+            (
+                "/redirect?to=/after&code=303",
+                &plain,
+                "/form-redirect?code=303",
+                "user=ada",
+                None,
+                sent_to(&plain, "GET", "/after")[0],
+            ),
+            (
+                "/redirect?to=/after-auth&code=307",
+                &login,
+                "/auth?code=307",
+                "q=rust",
+                Some(held.clone()),
+                sent_to(&login, "POST", "/after-auth")[0],
+            ),
+            (
+                "/redirect?to=/after-auth&code=303",
+                &login,
+                "/auth?code=303",
+                "q=rust",
+                Some(held.clone()),
+                sent_to(&login, "GET", "/after-auth")[1],
+            ),
+        ];
+        for (path, recording, page, body, auth, after) in cases {
+            let posted = sent_to(recording, "POST", path)[0];
+            let mut form = Outgoing::form(
+                body.as_bytes().to_vec(),
+                None,
+                Some(format!("{base}{page}")),
+            );
+            form.policy.auth = auth;
+            let response = fetcher
+                .send(&format!("{base}{path}"), &form, &[])
+                .await
+                .unwrap();
+            assert_eq!(response.status, 200, "{path}");
+            let sent = server.next().await.unwrap();
+            let then = server.next().await.unwrap();
+            assert_eq!(header_names(&sent), header_names(posted), "{path}{suffix}");
+            assert_eq!(then.method, after.method, "{path}{suffix}");
+            assert_eq!(then.body, after.body, "{path}{suffix}");
+            assert_eq!(
+                header_names(&then),
+                header_names(after),
+                "{path}{suffix}: the request after it differs from Safari's"
+            );
+        }
+    }
+}

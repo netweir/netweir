@@ -166,8 +166,10 @@ pub struct Fetcher {
     /// Header order for a navigation's first request, and after a redirect.
     navigation_order: Arc<Vec<String>>,
     redirect_order: Arc<Vec<String>>,
-    /// The order of a request with a login, if the profile has one.
+    /// The order of a request with a login, if the profile has one, and
+    /// of one after a redirect from a typed address.
     login_order: Arc<Vec<String>>,
+    redirect_login_order: Arc<Vec<String>>,
     /// https origins (`host:port`) that answered over HTTP/1.1, so get no
     /// HTTP/2-only headers.
     http1_hosts: Arc<Mutex<HashSet<String>>>,
@@ -477,6 +479,7 @@ struct Shapes {
     fetch_without_body: Option<Shape>,
     image: Option<Shape>,
     after_form_redirect: Option<Shape>,
+    form_resent: Option<Shape>,
 }
 
 #[derive(Debug, Clone)]
@@ -1647,6 +1650,7 @@ impl Fetcher {
             navigation_order: Arc::new(profile.header_order(false)),
             redirect_order: Arc::new(profile.header_order(true)),
             login_order: Arc::new(profile.login_header_order.clone()),
+            redirect_login_order: Arc::new(profile.redirect_login_header_order.clone()),
             http1_hosts: Arc::default(),
             jar,
             cookies: options.cookies,
@@ -1660,6 +1664,7 @@ impl Fetcher {
                 fetch_without_body: profile.fetch_without_body.clone(),
                 image: profile.image.clone(),
                 after_form_redirect: profile.after_form_redirect.clone(),
+                form_resent: profile.form_resent.clone(),
             }),
             archive: options.archive.clone(),
             again: Arc::new(Again {
@@ -2300,8 +2305,10 @@ impl Fetcher {
                 names.push(raw.to_string());
             }
         }
-        let order = if !redirected && has_login(caller) {
-            ordered(&names, &self.login_order)
+        // A typed address puts a login where `headers` has it; after its
+        // redirect the profile may order one otherwise.
+        let order = if redirected && has_login(caller) {
+            ordered(&names, &self.redirect_login_order)
         } else {
             ordered(&names, &[])
         };
@@ -2356,6 +2363,11 @@ impl Fetcher {
     ) -> Result<wreq::Response, FetchError> {
         let shapes = &self.shapes;
         let (shape, what, without) = match outgoing.kind {
+            Kind::Form if redirected && shapes.form_resent.is_some() => (
+                &shapes.form_resent,
+                "a form sent again after a redirect",
+                None,
+            ),
             Kind::Form => (&shapes.form, "a form submission", None),
             Kind::Fetch if outgoing.body.is_none() && shapes.fetch_without_body.is_some() => {
                 (&shapes.fetch_without_body, "a script's request", None)
@@ -2479,7 +2491,9 @@ impl Fetcher {
         // A redirect keeps its own order, a login and all.
         let redirect =
             matches!(outgoing.kind, Kind::Navigate) && (outgoing.after_form || redirected);
-        let order = if !redirect && has_login(caller) {
+        let order = if has_login(caller) && !shape.login_header_order.is_empty() {
+            ordered(&names, &shape.login_header_order)
+        } else if !redirect && has_login(caller) {
             ordered(&names, &self.login_order)
         } else {
             ordered(&names, &[])

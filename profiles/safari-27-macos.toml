@@ -12,12 +12,15 @@ name = "safari-27-macos"
 
 # Sent on every request, in this order and with this capitalisation, unless
 # the caller overrides one. Safari sends Priority over HTTP/1.1 as well as
-# HTTP/2, no Upgrade-Insecure-Requests, and Connection last.
+# HTTP/2, no Upgrade-Insecure-Requests, and Connection last. A login typed
+# with the address goes after Accept, as Safari 27.2 sent one over HTTP/2
+# and HTTP/1.1 (safari-27-macos.login-cookie*.capture.json).
 headers = [
     ["Host", ""],
     ["Sec-Fetch-Dest", "document"],
     ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
     ["Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"],
+    ["Authorization", ""],
     ["Sec-Fetch-Site", "none"],
     ["Sec-Fetch-Mode", "navigate"],
     ["Accept-Language", "en-US,en;q=0.9"],
@@ -32,13 +35,14 @@ headers = [
 cookies_newest_first = true
 remembers_http1 = true
 
-# With a login, Safari 27.2 sent its navigations, images, script requests
-# and forms in one order, over HTTP/1.1, HTTP/2 and HTTP/3 alike
+# With a login, Safari 27.2 sent the links, images, script requests and
+# forms of a page in one order, over HTTP/1.1, HTTP/2 and HTTP/3 alike
 # (safari-27-macos.auth*.capture.json): Authorization after Sec-Fetch-Dest,
-# and the rest moved round it. Cookie, which none of those carried, is
-# where Safari's other requests put it. After a redirect the order is its
-# own: [after_form_redirect] has Authorization where it was recorded, and
-# after a typed redirect, which wasn't, it goes after Safari's headers.
+# the rest moved round it, and Cookie after Accept-Encoding
+# (safari-27-macos.login-cookie*.capture.json). A typed address keeps
+# `headers`, and a redirect has an order of its own: [after_form_redirect]
+# and [form_resent] after a form, redirect_login_header_order after a
+# typed address.
 login_header_order = [
     "Host",
     "Accept",
@@ -67,7 +71,26 @@ redirect_header_order = [
     "User-Agent",
     "Accept-Language",
     "Sec-Fetch-Dest",
+    "Authorization",
     "Priority",
+    "Accept-Encoding",
+    "Cookie",
+    "Connection",
+]
+
+# After a redirect from a typed address with a login, Priority moves up and
+# Authorization goes after Sec-Fetch-Dest, over HTTP/2 and HTTP/1.1 alike
+# (safari-27-macos.login-cookie*.capture.json).
+redirect_login_header_order = [
+    "Host",
+    "Accept",
+    "Sec-Fetch-Site",
+    "Priority",
+    "Sec-Fetch-Mode",
+    "User-Agent",
+    "Accept-Language",
+    "Sec-Fetch-Dest",
+    "Authorization",
     "Accept-Encoding",
     "Cookie",
     "Connection",
@@ -257,6 +280,47 @@ headers = [
     ["Accept-Encoding", "gzip, deflate, br, zstd"],
     ["Cookie", ""],
     ["Connection", "keep-alive"],
+]
+
+# A form's POST sent again after a 307, as Safari 27.2 sent one over
+# HTTP/2 and HTTP/1.1 alike (safari-27-macos.form-307*.capture.json), with
+# the body, its Content-Type and the form's Referer. With a login the order
+# is another again (safari-27-macos.login-cookie*.capture.json).
+[form_resent]
+headers = [
+    ["Host", ""],
+    ["Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"],
+    ["Content-Type", ""],
+    ["Sec-Fetch-Site", ""],
+    ["Origin", ""],
+    ["User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15"],
+    ["Priority", "u=0, i"],
+    ["Sec-Fetch-Mode", "navigate"],
+    ["Accept-Language", "en-US,en;q=0.9"],
+    ["Content-Length", ""],
+    ["Sec-Fetch-Dest", "document"],
+    ["Referer", ""],
+    ["Accept-Encoding", "gzip, deflate, br, zstd"],
+    ["Cookie", ""],
+    ["Connection", "keep-alive"],
+]
+login_header_order = [
+    "Host",
+    "Content-Type",
+    "Accept",
+    "Authorization",
+    "Sec-Fetch-Site",
+    "Priority",
+    "Accept-Language",
+    "Sec-Fetch-Mode",
+    "Origin",
+    "User-Agent",
+    "Content-Length",
+    "Referer",
+    "Sec-Fetch-Dest",
+    "Accept-Encoding",
+    "Cookie",
+    "Connection",
 ]
 
 # HTTP/3, as profiles/safari-27-macos.h3.capture.json recorded Safari 27.2
