@@ -6,9 +6,10 @@
 //! `?set=NAME` adds `Set-Cookie: NAME=1; Path=/` (`?expire=NAME` one that
 //! drops it), `?alt-svc=VALUE` adds
 //! `Alt-Svc: VALUE` (percent-decoded) in place of the one
-//! [`Server::start_h3`] sends, `/redirect?to=URL` answers 302 to URL,
-//! `/close?code=N` over HTTP/3 answers, then closes the QUIC connection
-//! with application error N, and `/loop` redirects to itself
+//! [`Server::start_h3`] sends, `/redirect?to=URL` answers 302 to URL
+//! (`&code=N` answers 301, 303, 307 or 308 instead), `/close?code=N`
+//! over HTTP/3 answers, then closes the QUIC connection with application
+//! error N, and `/loop` redirects to itself
 //! with a relative `Location`. `/form` serves a page whose script submits a
 //! form, POST to `/submitted`; `/fetch` serves one whose script POSTs JSON
 //! to `/api` with `fetch()`. `/form-redirect` is a form that POSTs to a 302
@@ -508,9 +509,14 @@ const FORM_PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>form</tit
 <script>if (location.search.includes("auto")) document.getElementById("go").click();</script>"#;
 
 /// The page `/form-redirect` serves: a form whose POST is answered with a
-/// redirect to `/after`, as a login's is.
+/// redirect to `/after`, as a login's is. With `?code=N` its script
+/// submits it at once, answered with N.
 const FORM_REDIRECT_PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>form</title>
-<form method="post" action="/redirect?to=/after"><input name="user" value="ada"><button id="go" type="submit">Sign in</button></form>"#;
+<form id="f" method="post" action="/redirect?to=/after"><input name="user" value="ada"><button id="go" type="submit">Sign in</button></form>
+<script>
+const code = new URLSearchParams(location.search).get("code"), f = document.getElementById("f");
+if (code) { f.action += "&code=" + code; f.submit(); }
+</script>"#;
 
 /// The page `/link` serves: a link a driver clicks, as a person would, or
 /// with `?auto` its script does.
@@ -638,7 +644,8 @@ type Answer = (u16, Vec<(&'static str, String)>, Option<Vec<u8>>);
 
 /// The page `/auth` serves once logged in: an image, a script's POST, then
 /// a form the script submits, answered with a redirect, so each kind of
-/// request goes out with the login the browser now holds. The URLs are
+/// request goes out with the login the browser now holds. The page's query
+/// goes on to the redirect, so `/auth?code=307` answers the form with 307. The URLs are
 /// made from `location.origin`: relative ones would keep a login written
 /// into the page's URL (`https://user:pass@host/auth`), and browsers
 /// refuse a script's request to such a URL.
@@ -646,7 +653,7 @@ const AUTH_PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>auth</tit
 <form id="f" method="post"><input name="q" value="rust"></form>
 <script>
 const o = location.origin, f = document.getElementById("f");
-f.action = o + "/redirect?to=/after-auth";
+f.action = o + "/redirect?to=/after-auth" + location.search.replace("?", "&");
 const img = document.createElement("img");
 img.src = o + "/picture.png";
 document.body.append(img);
@@ -721,7 +728,9 @@ fn route(path: &str, authorized: bool) -> Answer {
     match (route, param("to")) {
         ("/redirect", Some(to)) => {
             headers.push(("location", to));
-            (302, headers, Some(Vec::new()))
+            let code = param("code").and_then(|c| c.parse().ok());
+            let code = code.filter(|c| matches!(c, 301 | 302 | 303 | 307 | 308));
+            (code.unwrap_or(302), headers, Some(Vec::new()))
         }
         ("/loop", _) => {
             headers.push(("location", "/loop".to_string()));
@@ -1368,6 +1377,14 @@ mod lasting {
         };
         assert_eq!(cookie("/?set=nw").unwrap().1, "nw=1; Path=/");
         assert_eq!(cookie("/?expire=nw").unwrap().1, "nw=; Path=/; Max-Age=0");
+    }
+
+    #[test]
+    fn a_redirect_answers_with_the_code_asked_for() {
+        assert_eq!(route("/redirect?to=/after", false).0, 302);
+        assert_eq!(route("/redirect?to=/after&code=307", false).0, 307);
+        assert_eq!(route("/redirect?to=/after&code=303", false).0, 303);
+        assert_eq!(route("/redirect?to=/after&code=200", false).0, 302);
     }
 
     #[test]

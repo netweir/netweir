@@ -127,12 +127,20 @@ pub struct Profile {
     /// The GET after a form submission is answered with a redirect.
     #[serde(default)]
     pub after_form_redirect: Option<Shape>,
-    /// The order of a request that carries a login, for a browser that
-    /// orders those differently from its others (Safari): the names it
-    /// lists in its order, then the rest in theirs. Not for a redirect,
-    /// whose order is its own.
+    /// A form's POST sent again after a 307 or 308, for a browser that
+    /// orders it otherwise (Safari); `form` covers it when not given.
+    #[serde(default)]
+    pub form_resent: Option<Shape>,
+    /// The order of a link, form, script request or image that carries a
+    /// login, for a browser that orders those differently from its others
+    /// (Safari): the names it lists in its order, then the rest in theirs.
+    /// Not for a redirect, whose order is its own, nor for a typed address,
+    /// which takes `headers`.
     #[serde(default)]
     pub login_header_order: Vec<String>,
+    /// The same after a redirect from a typed address (Safari).
+    #[serde(default)]
+    pub redirect_login_header_order: Vec<String>,
     /// How the browser sends HTTP/3, for a profile netweir can send it
     /// with.
     #[serde(default)]
@@ -177,6 +185,10 @@ pub struct Shape {
     /// has one of its own.
     #[serde(default)]
     pub headers_priority: Option<HeadersPriority>,
+    /// The order when the request carries a login, in place of the
+    /// profile's `login_header_order`, as `form_resent`'s is in Safari.
+    #[serde(default)]
+    pub login_header_order: Vec<String>,
 }
 
 /// The root certificates a browser trusts out of the box.
@@ -309,6 +321,7 @@ impl Profile {
             &mut self.fetch_without_body,
             &mut self.image,
             &mut self.after_form_redirect,
+            &mut self.form_resent,
         ]
         .into_iter()
         .flatten()
