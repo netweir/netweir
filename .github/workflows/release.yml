@@ -291,3 +291,13 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Netweir ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
+      # netweir.com's changelog is built from these releases, and Cloudflare
+      # only rebuilds the site when the website repository changes. Its
+      # deploy hook rebuilds it now. Without the secret the step does nothing.
+      - name: Rebuild netweir.com
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "CLOUDFLARE_DEPLOY_HOOK isn't set, so netweir.com wasn't rebuilt"; exit 0; fi
+          curl -fsS -X POST "$HOOK" -o /dev/null
+          echo "netweir.com rebuild started"
