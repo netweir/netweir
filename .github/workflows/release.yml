@@ -299,5 +299,10 @@ jobs:
           HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then echo "CLOUDFLARE_DEPLOY_HOOK isn't set, so netweir.com wasn't rebuilt"; exit 0; fi
-          curl -fsS -X POST "$HOOK" -o /dev/null
-          echo "netweir.com rebuild started"
+          # The release already exists by now, so a failed hook is a warning,
+          # not a failed release.
+          if curl -fsS -X POST "$HOOK" -o /dev/null; then
+            echo "netweir.com rebuild started"
+          else
+            echo "::warning::netweir.com's deploy hook failed; retry the deploy in Cloudflare Pages"
+          fi
