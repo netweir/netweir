@@ -41,10 +41,6 @@ impl ServerCertVerifier for AcceptAnything {
     ) -> Result<HandshakeSignatureValid, rustls::Error> {
         Ok(HandshakeSignatureValid::assertion())
     }
-    #[allow(
-        deprecated,
-        reason = "a loopback test server needs no post-quantum ring"
-    )]
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
         rustls::crypto::ring::default_provider()
             .signature_verification_algorithms
@@ -52,10 +48,6 @@ impl ServerCertVerifier for AcceptAnything {
     }
 }
 
-#[allow(
-    deprecated,
-    reason = "a loopback test server needs no post-quantum ring"
-)]
 fn client_config(alpn: &[u8]) -> rustls::ClientConfig {
     let mut config = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
