@@ -1762,24 +1762,24 @@ dependencies = [
 
 [[package]]
 name = "parsec-base"
-version = "0.3.1"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c8923f98fc413cff6f98a010f6db9515958e289cfe0d74eb878b425ff07c993"
+checksum = "cf826e176e9ab9f0ce775845d6bdc10b090a49c0bfb3855b53700dda67c45874"
 
 [[package]]
 name = "parsec-js"
-version = "0.3.1"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ce2eb3c622114af86e3e0aefa1b73b7ea3a28a067c7fa5cd04ca336f858b013"
+checksum = "cb98a45dacff1eb5a567e7e22eaf318cc8e6dcc9e23f4384b191c94ae127ff8b"
 dependencies = [
  "parsec-base",
 ]
 
 [[package]]
 name = "parsec-web-core"
-version = "0.3.1"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02b6df567ae8ad42778f00eecd2795921bf46b87e522ac8a428652ce83189332"
+checksum = "74c1d6570306fd7aebce7cb951ec1a12f9f36d97d5c2baad0c737f83d508513e"
 dependencies = [
  "memchr",
  "url",
@@ -1787,9 +1787,9 @@ dependencies = [
 
 [[package]]
 name = "parsec-xpath"
-version = "0.3.1"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94c88f13c343fd2966e62b67edf5700f825c0d850731c56da2df2be9d1a9047e"
+checksum = "67d9647397c78e5838e29552f2b0ddc1845582beeec7c909e8448357c5c8a415"
 dependencies = [
  "parsec-web-core",
  "stacker",
