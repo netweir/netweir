@@ -38,8 +38,8 @@ fn resumed(c: &Capture) -> bool {
 }
 
 #[test]
-fn chrome_158_over_http3() {
-    let all = recording("chrome-158-macos");
+fn chrome_159_over_http3() {
+    let all = recording("chrome-159-macos");
     let captures = h3(&all);
     assert!(captures.len() >= 10);
     for c in &captures {
