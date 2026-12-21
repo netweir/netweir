@@ -492,9 +492,11 @@ def _keep_writing(path: str, spider, stop: threading.Event) -> None:
     while not stop.wait(STATS_FILE_INTERVAL):
         # The class's empty dict until the crawl has started.
         if isinstance(spider.stats, Stats):
-            # A write that fails is skipped; the next comes soon.
+            # Tried a few times, as Windows refuses while a reader has the
+            # file open, and one that reads often would otherwise starve
+            # it; a write that still fails is skipped, the next comes soon.
             with contextlib.suppress(OSError):
-                _write_stats(path, spider.stats, None)
+                _write_stats(path, spider.stats, None, tries=5)
 
 
 def _write_stats(path: str, stats, reason: str | None, tries: int = 1) -> None:
