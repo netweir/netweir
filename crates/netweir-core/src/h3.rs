@@ -1,6 +1,6 @@
-//! Requests over HTTP/3 the way Firefox 161 sends them: through neqo and
+//! Requests over HTTP/3 the way Firefox 162 sends them: through neqo and
 //! NSS, Mozilla's own QUIC stack and TLS library, at the versions Firefox
-//! 161.0 builds with, configured as Firefox's
+//! 162.0.1 builds with, configured as Firefox's
 //! `netwerk/socket/neqo_glue/src/lib.rs` configures them, with the values
 //! of the preferences it reads there. The QUIC Initial, the ClientHello in
 //! it, the transport parameters, the HTTP/3 SETTINGS and streams, QPACK,
@@ -42,9 +42,10 @@ use url::Url;
 
 use crate::fetch::{FetchError, FetchErrorKind};
 
-/// Firefox 161's values for what `neqo_glue` reads from preferences and
+/// Firefox 162's values for what `neqo_glue` reads from preferences and
 /// from `Http3Session::Init`'s arguments (modules/libpref/init/
-/// StaticPrefList.yaml and all.js at FIREFOX_161_0_RELEASE).
+/// StaticPrefList.yaml and all.js at FIREFOX_162_0_1_RELEASE, the same
+/// as 161's).
 /// The longest a Safari request waits for its origin's HTTPS records
 /// before it goes over TCP without them. A guess: the lookup runs beside
 /// the address lookup a connection waits for anyway, and Apple gives no
@@ -132,14 +133,16 @@ pub(crate) fn banned_port(port: u16) -> bool {
     port == 0 || firefox::BANNED_PORTS.contains(&port)
 }
 
-/// The connection settings Firefox 161 makes, line for line in the order
-/// `NeqoHttp3Conn::new` makes them.
+/// The connection settings Firefox 162 makes, line for line in the order
+/// `NeqoHttp3Conn::new` makes them. `priority_update` is Firefox 162's
+/// network.http.http3.send_initial_priority_update, which 161 didn't have.
 fn firefox_client(
     server_name: &str,
     local: SocketAddr,
     remote: SocketAddr,
     resume: Option<&ResumptionToken>,
     ech: Option<&[u8]>,
+    priority_update: bool,
 ) -> Result<Http3Client, String> {
     nss_rs::init().map_err(|e| format!("NSS: {e:?}"))?;
     gecko::defaults()?;
@@ -169,6 +172,9 @@ fn firefox_client(
         // network.http.http3.abe: true. It changes how Cubic answers an
         // ECN-CE mark, and ecn_mark is true.
         .abe(true)
+        // Http3Session turns pacing on for every connection but a
+        // connect-udp tunnel's outer one, and Netweir makes no tunnels.
+        .pacing(true)
         // network.http.http3.hystart_alternative_css_baseline: false.
         .hystart_css_baseline(HyStartCssBaseline::CurrentRoundMinRtt);
     // fast_pto is 0 for every connection but DNS over HTTPS's, which
@@ -181,7 +187,9 @@ fn firefox_client(
         // WebTransport only for a WebTransport session's connection.
         .webtransport(false)
         .connect(true)
-        .http3_datagram(true);
+        .http3_datagram(true)
+        // network.http.http3.send_initial_priority_update: true.
+        .send_initial_priority_update(priority_update);
     let mut conn = Connection::new_client(
         server_name,
         &["h3"],
@@ -230,7 +238,7 @@ fn firefox_client(
 
 /// What Firefox sets for all of NSS when it starts, before any connection:
 /// `CommonInit` and `InitializeCipherSuite` in
-/// security/manager/ssl/nsNSSComponent.cpp, with Firefox 161's preference
+/// security/manager/ssl/nsNSSComponent.cpp, with Firefox 162's preference
 /// values. neqo sets most of what a ClientHello carries per connection,
 /// but leaves these to the process-wide defaults; two of them show in it
 /// (the delegated_credentials extension, and no ML-DSA among the signature
@@ -1005,9 +1013,13 @@ impl Pending {
 /// Whose QUIC and HTTP/3 a Fetcher sends, and whose rules it follows to
 /// move to it and off it.
 pub(crate) enum Stack {
-    /// Firefox 161: neqo and NSS (this file); `happy_eyeballs` as the
-    /// profile's `[http3]` says.
-    Firefox { happy_eyeballs: bool },
+    /// Firefox 162: neqo and NSS (this file); `happy_eyeballs` as the
+    /// profile's `[http3]` says; `priority_update` for the "firefox-162"
+    /// stack, which sends PRIORITY_UPDATE frames where 161 sent none.
+    Firefox {
+        happy_eyeballs: bool,
+        priority_update: bool,
+    },
     /// Chrome 157 and 158: netweir's quiche on btls (src/h3_chrome.rs), with the
     /// profile's TLS settings.
     Chrome(Arc<crate::profile::Tls>),
@@ -1137,7 +1149,8 @@ impl Routes {
         matches!(
             self.stack,
             Stack::Firefox {
-                happy_eyeballs: true
+                happy_eyeballs: true,
+                ..
             }
         )
     }
@@ -1893,7 +1906,10 @@ impl Routes {
             .unwrap_or_default();
         let given = addresses.first().copied();
         let handle = match &self.stack {
-            Stack::Firefox { happy_eyeballs } => open(
+            Stack::Firefox {
+                happy_eyeballs,
+                priority_update,
+            } => open(
                 host,
                 alternative,
                 given,
@@ -1904,6 +1920,7 @@ impl Routes {
                 self.host_cache.clone(),
                 for_request,
                 *happy_eyeballs,
+                *priority_update,
             ),
             Stack::Chrome(tls) => crate::h3_chrome::open(
                 host,
@@ -2363,6 +2380,7 @@ fn open(
     host_cache: Option<Arc<crate::https_rr::HostCache>>,
     for_request: bool,
     happy_eyeballs: bool,
+    priority_update: bool,
 ) -> Handle {
     let (jobs, queue) = mpsc::unbounded_channel();
     let (state, watching) = watch::channel(State::Connecting);
@@ -2415,6 +2433,7 @@ fn open(
                 &refused,
                 for_request,
                 happy_eyeballs,
+                priority_update,
             ));
             // However it ended, it isn't coming up any more.
             state.send_modify(|s| {
@@ -2534,6 +2553,7 @@ async fn run(
     third_party: &std::sync::atomic::AtomicBool,
     for_request: bool,
     happy_eyeballs: bool,
+    priority_update: bool,
 ) {
     let given = given.zip(
         alternative
@@ -2559,6 +2579,7 @@ async fn run(
             remote,
             ticket.used.as_ref(),
             ech.as_deref(),
+            priority_update,
         )?;
         Ok((socket, client))
     };
@@ -3016,7 +3037,7 @@ fn start(
     let stream_id = match client.fetch(
         now,
         &request.method,
-        ("https", request.authority.as_str(), request.path.as_str()),
+        &("https", request.authority.as_str(), request.path.as_str()),
         &headers,
         priority(&request.headers),
     ) {
@@ -3178,6 +3199,7 @@ mod tests {
             None,
             Stack::Firefox {
                 happy_eyeballs: false,
+                priority_update: true,
             },
             None,
         );

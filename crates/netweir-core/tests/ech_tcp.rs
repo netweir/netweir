@@ -336,8 +336,8 @@ fn nss_grease_plaintext_len(outer: &[u8], host: &str) -> usize {
 
 #[test]
 fn every_profile_that_asks_sends_nss_ech_grease() {
-    // Only firefox-160-macos and firefox-161-macos have HTTP/3 and follow
-    // HTTPS records, so the older Firefox profiles never send a real ECH; what they all send is
+    // Only firefox-160-macos, firefox-161-macos and firefox-162-macos have
+    // HTTP/3 and follow HTTPS records, so the older Firefox profiles never send a real ECH; what they all send is
     // ECH GREASE, and it has to be NSS's for each of them.
     let profiles = nss_inner_profiles();
     assert!(
@@ -420,9 +420,9 @@ fn proxied_hello_catcher() -> (String, mpsc::Receiver<Vec<u8>>) {
     (format!("http://127.0.0.1:{port}"), hellos)
 }
 
-/// A Fetcher with the Firefox 161 profile that goes through `proxy`.
+/// A Fetcher with the Firefox 162 profile that goes through `proxy`.
 fn proxied_fetcher(proxy: &str) -> Fetcher {
-    let mut options = FetchOptions::new(Profile::named("firefox-161-macos").unwrap());
+    let mut options = FetchOptions::new(Profile::named("firefox-162-macos").unwrap());
     options.verify_certificates = false;
     options.proxy = Some(proxy.to_string());
     Fetcher::new(options).unwrap()
@@ -573,7 +573,7 @@ fn accepted_handshake(
     config_list: &[u8],
     accepted: &mpsc::Receiver<Accepted>,
 ) -> Accepted {
-    let fetcher = fetcher("firefox-161-macos", "origin.test", port, Some(config_list));
+    let fetcher = fetcher("firefox-162-macos", "origin.test", port, Some(config_list));
     let runtime = tokio::runtime::Runtime::new().unwrap();
     for _ in 0..20 {
         let answer = runtime.block_on(fetcher.get(&format!("https://origin.test:{port}/"), &[]));
@@ -639,7 +639,7 @@ fn a_rejected_ech_is_tried_again_once_with_the_servers_configurations() {
     // The record's configuration names a key the server doesn't hold.
     let mut stale = firefox.config_list.clone();
     stale[6] ^= 0xff;
-    let fetcher = fetcher("firefox-161-macos", "origin.test", port, Some(&stale));
+    let fetcher = fetcher("firefox-162-macos", "origin.test", port, Some(&stale));
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let config_id = |hello: &[u8]| {
         let p = parts(&hello[4..]).unwrap();
@@ -675,7 +675,7 @@ fn ech_grease_on_a_resumption_is_as_long_as_nss_makes_it() {
     let recorded = recorded();
     let firefox = &recorded.recordings[0];
     let (port, accepted) = ech_server(&recorded.private, &firefox.config_list[2..], None);
-    let fetcher = fetcher("firefox-161-macos", "origin.test", port, None);
+    let fetcher = fetcher("firefox-162-macos", "origin.test", port, None);
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let mut resumed = 0;
     for _ in 0..4 {
@@ -754,7 +754,7 @@ fn ech_grease_is_the_same_in_the_second_client_hello() {
     let (server, accepted) =
         ech_server(&recorded.private, &firefox.config_list[2..], Some("P-384"));
     let (port, hellos) = hello_relay(server);
-    let fetcher = fetcher("firefox-161-macos", "origin.test", port, None);
+    let fetcher = fetcher("firefox-162-macos", "origin.test", port, None);
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let answer = runtime.block_on(fetcher.get(&format!("https://origin.test:{port}/"), &[]));
     assert_eq!(answer.expect("answered").status, 200);
@@ -847,7 +847,7 @@ fn a_record_with_its_own_port_gets_the_ech_there() {
     // before connecting anywhere, so nothing reaches it.
     let origin = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let origin_port = origin.local_addr().unwrap().port();
-    let mut options = FetchOptions::new(Profile::named("firefox-161-macos").unwrap());
+    let mut options = FetchOptions::new(Profile::named("firefox-162-macos").unwrap());
     options.verify_certificates = false;
     options.resolve = vec![("origin.test".into(), ([127, 0, 0, 1], origin_port).into())];
     let owner = format!("_{origin_port}._https.origin.test");

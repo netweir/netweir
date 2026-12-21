@@ -252,8 +252,10 @@ http2_headers = [
 
 # Over HTTP/3 Firefox sends the headers above in the same order, lowercase,
 # without Host, Connection and te, and with Alt-Used where Connection was.
-# The rest of it, QUIC and TLS included, is neqo and NSS as Firefox 161
-# sets them up (crates/netweir-core/src/h3.rs); recorded in
+# The rest of it, QUIC and TLS included, is neqo and NSS as Firefox 162
+# sets them up (crates/netweir-core/src/h3.rs) without 162's
+# PRIORITY_UPDATE frames: Netweir builds one neqo, and Firefox 161's
+# (v0.34.0) gave way to 162's (v0.36.0). What 161 sent is recorded in
 # firefox-161-macos.h3.capture.json.
 [http3]
 stack = "firefox-161"

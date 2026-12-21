@@ -571,6 +571,12 @@ where
             // its SETTINGS, as they belong in every capture.
             let _ = tokio::time::timeout(Duration::from_secs(2), settings_in.wait_for(|&in_| in_))
                 .await;
+            // A PRIORITY_UPDATE sent with the request (Firefox 162) can
+            // come in the same packet, and the control stream is read on
+            // its own task: let it run before the capture is taken.
+            for _ in 0..8 {
+                tokio::task::yield_now().await;
+            }
             let mut http3 = state.lock().unwrap().clone();
             http3.request_frames = request_frames;
             http3.field_section = field_section;

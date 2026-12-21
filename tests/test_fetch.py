@@ -242,6 +242,7 @@ def test_profiles_by_browser_or_version(base):
         "chrome-156-macos",
         "chrome-155-macos",
         "chrome-154-macos",
+        "firefox-162-macos",
         "firefox-161-macos",
         "firefox-160-macos",
         "firefox-159-macos",

@@ -17,23 +17,26 @@ built first. In Python it's the `http3=` setting, on by default.
 
 ## The stack
 
-Firefox 161.0 builds its HTTP/3 from three pieces, and Netweir pins the
+Firefox 162.0.1 builds its HTTP/3 from three pieces, and Netweir pins the
 same three:
 
-- neqo, Mozilla's QUIC and HTTP/3 in Rust, at tag v0.34.0
-  (`netwerk/socket/neqo_glue/Cargo.toml` at FIREFOX_161_0_RELEASE);
+- neqo, Mozilla's QUIC and HTTP/3 in Rust, at tag v0.36.0
+  (`netwerk/socket/neqo_glue/Cargo.toml` at FIREFOX_162_0_1_RELEASE);
 - nss-rs, its binding to NSS, at commit bb8ed19 (Firefox's `Cargo.lock`);
-- NSS 3.133 (`security/nss/TAG-INFO`), built by `scripts/nss.sh` from
-  Mozilla's release tarball, checked against its SHA-256. On arm64,
-  NSS 3.133's ChaCha20-Poly1305 calls HACL vector code that its build
-  puts in a library nss-rs doesn't link there, so the script folds that
-  library into freebl's.
+- NSS 3.134 (`security/nss/TAG-INFO`), built by `scripts/nss.sh` from
+  Mozilla's release tarball, checked against its SHA-256. Two libraries
+  its build makes, nss-rs doesn't link, so the script folds them into
+  ones it does: on arm64, the HACL vector code NSS's ChaCha20-Poly1305
+  calls since 3.133 goes into freebl's, and everywhere, the part of
+  `mozilla::pkix` libssl calls since 3.134 goes into libssl.
 
 `crates/netweir-core/src/h3.rs` sets them up the way
 `NeqoHttp3Conn::new` in Firefox's `neqo_glue/src/lib.rs` does, line by
-line and in the same order, with Firefox 161's values for every
+line and in the same order, with Firefox 162's values for every
 preference it reads: version negotiation on, Cubic with classic slow
-start and Alternative Backoff with ECN (new in 161), 24 MiB connection and 12 MiB stream flow control, a 30 s idle
+start and Alternative Backoff with ECN (new in 161), pacing, a
+PRIORITY_UPDATE for every request whose priority isn't the default
+(new in 162), 24 MiB connection and 12 MiB stream flow control, a 30 s idle
 timeout, SNI slicing, no QUIC GREASE, ML-KEM768+X25519, X25519 and P-256
 key shares, zlib, zstd and brotli certificate compression, ECH GREASE on
 every connection, a 64 KiB QPACK table and 20 blocked streams. Before the
@@ -64,14 +67,16 @@ Exactly as Firefox sends them, on every run:
   same order;
 - HTTP/3: the control, QPACK encoder and QPACK decoder streams in that
   order, SETTINGS (1:65536, 7:20, 0x2b603742:0, 0xffd277:1, 0x33:1, 8:1)
-  in order, one GREASE frame on the control stream;
+  in order, one GREASE frame on the control stream, and from Firefox 162
+  a PRIORITY_UPDATE there for each request that has a Priority, carrying
+  the same value (a script's requests have none since 162, as over TCP);
 - each request: `:method :scheme :authority :path`, then the TCP
   profile's headers in the TCP profile's order, lowercase, without Host,
   Connection and te, with Alt-Used where Connection was, and Priority
   `u=0, i` for a navigation. With a login, an Authorization right before
   Connection comes after Alt-Used: `alt-used, authorization`, where
   HTTP/1.1 has `Authorization, Connection`
-  (`profiles/firefox-161-macos.auth.h3.capture.json`, Firefox 161.0
+  (`profiles/firefox-162-macos.auth.h3.capture.json`, Firefox 162.0.1
   logged in to the capture server's /auth by URL credentials, over HTTP/3
   from its first request with `network.http.http3.alt-svc-mapping-for-testing`
   and `network.http.http3.disable_when_third_party_roots_found` off for
@@ -93,6 +98,10 @@ Exactly as Firefox sends them, on every run:
   the control and QPACK streams, and `/again` goes once the handshake is
   done. Netweir's `firefox-161` first flight has the same packets in the
   same datagrams, and the request comes after the handshake.
+  `profiles/firefox-162-macos.h3-0rtt.capture.json` recorded Firefox
+  162.0.1 there three times: its 0-RTT packet, about 104 bytes, again
+  carries only the control and QPACK streams, and `/again` again goes
+  once the handshake is done, as Netweir's `firefox-162` does.
 
 Random per connection, and checked to fall where Firefox's do: the
 Destination Connection ID (8 to 20 bytes), the first packet number (under
@@ -119,7 +128,7 @@ loop driving neqo, which is Netweir's and not Firefox's socket thread.
 - Images. Firefox gives an image Priority `u=4, i` or `u=5, i` depending on
   the page's layout; the profile sends `u=4, i`, as Firefox did over TCP.
 - Certificates are checked with BoringSSL, not by NSS's `mozilla::pkix`,
-  against Mozilla's roots as Firefox 161 ships them, distrust-after dates
+  against Mozilla's roots as Firefox 162 ships them, distrust-after dates
   included (`docs/design/roots.md`, which lists what still differs:
   NSS's own checks). Firefox ends HTTP/3 when a chain that checks out
   ends at a root it didn't ship
@@ -128,7 +137,7 @@ loop driving neqo, which is Netweir's and not Firefox's socket thread.
   request goes over TCP as a retry, whatever its method. Netweir does the
   same with Mozilla's roots as the built-in ones, so a chain to a CA from
   `FetchOptions::ca_certificates` that isn't one of them stays on TCP.
-- NSS's tarball bundles NSPR 4.39, where Firefox has 4.40. NSPR is NSS's
+- NSS's tarball bundles NSPR 4.41, where Firefox has 4.40. NSPR is NSS's
   portability layer and puts nothing on the wire.
 - Proxies. Firefox never sends QUIC through an HTTP or SOCKS proxy, and
   nor does a Fetcher with one (below).
@@ -136,10 +145,12 @@ loop driving neqo, which is Netweir's and not Firefox's socket thread.
 ## When a request goes over HTTP/3
 
 Only a profile with an `[http3]` section moves to HTTP/3: today that's
-`firefox-161-macos`, `firefox-160-macos`, `chrome-158-macos`,
-`chrome-157-macos` and `safari-27-macos`. `firefox-160-macos` runs the
-same neqo as 161, the one Netweir builds. The older Firefox and Chrome
-profiles have no HTTP/3 recording and stay on TCP.
+`firefox-162-macos`, `firefox-161-macos`, `firefox-160-macos`,
+`chrome-158-macos`, `chrome-157-macos` and `safari-27-macos`.
+`firefox-161-macos` and `firefox-160-macos` run the same neqo as 162,
+the one Netweir builds, as the `firefox-161` stack: 162's settings
+without its PRIORITY_UPDATE frames, which 161 didn't send. The older
+Firefox and Chrome profiles have no HTTP/3 recording and stay on TCP.
 This section is Firefox's, following Firefox 161.0's source and
 default preferences; Chrome's rules are
 [their own](#when-chrome-moves-to-http3), and so are
@@ -468,8 +479,8 @@ Firefox's, as Netweir follows it:
   (HappyEyeballsConnectionAttempt::Claim) and is dispatched once the
   connection is up. Requests taken after it still go in 0-RTT.
   The rollout's recipe starts on 2026-09-28 and targets every release
-  Firefox from 157 at 100%, so `firefox-160` and `firefox-161` both set
-  it. Firefox 160.0.1's `h3-0rtt` recordings were made with a profile the
+  Firefox from 157 at 100%, so `firefox-160`, `firefox-161` and
+  `firefox-162` all set it. Firefox 160.0.1's `h3-0rtt` recordings were made with a profile the
   rollout hadn't reached, and sent the request in 0-RTT; the tests that
   hold Netweir to them build the profile with `happy_eyeballs` off.
 - It keeps the backup timer: if the handshake isn't done when that
@@ -541,7 +552,7 @@ times, offered 64 KiB and 100 blocked streams, 64 KiB and none, and 1 MiB
 and 100: `profiles/*.h3-qpack.capture.json`, `*.h3-qpack-unblocked` and
 `*.h3-qpack-1mib`. Chrome for Testing 157.0.8103.79 was forced onto QUIC
 through the 50 ms relay, as for 0-RTT, and so was Google Chrome
-158.0.8127.89 for the 158 recordings. Firefox 160.0.1 and 161.0 found
+158.0.8127.89 for the 158 recordings. Firefox 160.0.1, 161.0 and 162.0.1 found
 HTTP/3 from Alt-Svc. Safari 27.2 needed TCP to offer HTTP/1.1 only (`--http1`): with
 HTTP/2 it kept the page's requests on that connection.
 

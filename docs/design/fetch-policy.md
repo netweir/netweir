@@ -131,7 +131,7 @@ Settings(
   fingerprint server with the check off and with the server's certificate
   as the only CA, and holds both handshakes to the profile's recording.
 - **Authorization.** Its place was recorded from Chrome 155 to 158 and
-  Firefox 158 to 161 on macOS: the capture server's `/auth`
+  Firefox 158 to 162 on macOS: the capture server's `/auth`
   answers 401 until a request carries a login, then serves a page whose
   script loads an image, POSTs JSON and submits a form that redirects. The browsers were given the
   login in the URL and sent it on everything after.

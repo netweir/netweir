@@ -188,27 +188,27 @@ pub struct FirefoxRelease<'a> {
 /// Firefox tests pass on it; the sums come from that release's
 /// SHA256SUMS, after checking its signature.
 pub const FIREFOX: FirefoxRelease<'static> = FirefoxRelease {
-    version: "161.0",
+    version: "162.0.1",
     sums: &[
         (
             "mac",
-            "18f398ada9ba9faa5458dc01c2a68fc7df35517283be2e7a421a0867c5f47f83",
+            "f992f44077efb801d011b7930d8767683281653d1b7ca8c17c0e8251c2b65835",
         ),
         (
             "linux-x86_64",
-            "3e9b1e5132d7b53b1ad968c7300281e90e6a0ef57d0656b1516202d686d25733",
+            "0bba1f8c3c0187f1a1fff7de07ff4eb25a6524eb8ed2de8d638a2eed1e310d1a",
         ),
         (
             "linux-aarch64",
-            "b3c2992292efc4a2f7ab6abe2de0ba6e15a482d41813e469c255a2528cacf10a",
+            "4e94ed4330ff46b6acbcd89454c65483f8403bb48cb0513d68a017ec62f3d970",
         ),
         (
             "win64",
-            "8368757b8e39ffe0441b2489e051d0d5ffc016c246ed5634495104da0e66fa83",
+            "bddeb1a597f3019cb8229393c81b87e9e912f1a9b1ddd2989468ba7ed46bb4a9",
         ),
         (
             "win64-aarch64",
-            "ea3faa9eee6961e26d7151d59cee15dc1b827e7076920180be37622b510f0a26",
+            "55f6094fa5cc7a6cb8b565ed26860abfb405c4e8a1a8e62d399450d2eb6afcba",
         ),
     ],
 };

@@ -86,8 +86,14 @@ fn chrome_158_over_http3() {
 }
 
 #[test]
-fn firefox_161_over_http3() {
-    let all = recording("firefox-161-macos");
+fn firefox_161_and_162_over_http3() {
+    for name in ["firefox-161-macos", "firefox-162-macos"] {
+        firefox_over_http3(name);
+    }
+}
+
+fn firefox_over_http3(name: &str) {
+    let all = recording(name);
     // It came over by Alt-Svc: the first navigation went over HTTP/2.
     assert_eq!(all[0].protocol, "h2");
     let captures = h3(&all);

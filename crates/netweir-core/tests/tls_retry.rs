@@ -116,10 +116,10 @@ fn extensions(hello: &[u8]) -> Vec<u16> {
     out
 }
 
-/// firefox-161-macos with Happy Eyeballs on or off.
+/// firefox-162-macos with Happy Eyeballs on or off.
 #[cfg(feature = "http3")]
 fn firefox(happy_eyeballs: bool) -> Profile {
-    let mut profile = Profile::named("firefox-161-macos").unwrap();
+    let mut profile = Profile::named("firefox-162-macos").unwrap();
     profile.http3.as_mut().unwrap().happy_eyeballs = happy_eyeballs;
     profile
 }
