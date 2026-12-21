@@ -736,15 +736,16 @@ def test_a_pages_steps_stop_at_browser_steps_max(base):
             yield {"reached": page.url}
 
         def lost(self, request, error):
-            failures.append((error.kind, str(error), [s["status"] for s in error.steps]))
+            failures.append((error.kind, str(error), error.steps))
 
-    started = time.monotonic()
     items, _ = run(Slow(), browser_steps_max=1.5)
-    assert time.monotonic() - started < 20
     assert items == []
-    ((kind, message, statuses),) = failures
+    ((kind, message, results),) = failures
     assert kind == "step" and "browser_steps_max" in message
-    assert statuses == ["ok", "failed", "skipped"]
+    assert [s["status"] for s in results] == ["ok", "failed", "skipped"]
+    # The steps' own time, not the run's, which a slow machine's browser
+    # start fills: cut at 1.5 s, where wait_for alone would take the browser's 30 s.
+    assert sum(s["elapsed"] or 0 for s in results) < 10, results
 
 
 def test_other_steps_on_the_same_url_are_another_request(base):
