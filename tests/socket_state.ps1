@@ -13,7 +13,9 @@ $dynamic = netsh int ipv4 show dynamicport tcp | Select-String 'Start Port|Numbe
         "$((Get-Process -Id $_.Name -ErrorAction SilentlyContinue).ProcessName)($($_.Name)) $($_.Count)"
     }) -join ', ')
 
-$memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
+# The raw class: both counters are plain counts there too, and the
+# formatted one samples them first, which is slow on a busy machine.
+$memory = Get-CimInstance Win32_PerfRawData_PerfOS_Memory
 "Nonpaged pool: $([math]::Round($memory.PoolNonpagedBytes / 1MB)) MB; available memory: $($memory.AvailableMBytes) MB"
 $processes = Get-Process
 "Handles: $(($processes | Measure-Object HandleCount -Sum).Sum) in all; most: " + (($processes |
