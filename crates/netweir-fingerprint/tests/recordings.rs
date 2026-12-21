@@ -38,8 +38,14 @@ fn resumed(c: &Capture) -> bool {
 }
 
 #[test]
-fn chrome_158_over_http3() {
-    let all = recording("chrome-158-macos");
+fn chrome_over_http3_on_macos_and_linux() {
+    for name in ["chrome-158-macos", "chrome-159-linux"] {
+        chrome_over_http3(name);
+    }
+}
+
+fn chrome_over_http3(name: &str) {
+    let all = recording(name);
     let captures = h3(&all);
     assert!(captures.len() >= 10);
     for c in &captures {
@@ -86,8 +92,14 @@ fn chrome_158_over_http3() {
 }
 
 #[test]
-fn firefox_161_over_http3() {
-    let all = recording("firefox-161-macos");
+fn firefox_over_http3_on_macos_and_linux() {
+    for name in ["firefox-161-macos", "firefox-162-linux"] {
+        firefox_over_http3(name);
+    }
+}
+
+fn firefox_over_http3(name: &str) {
+    let all = recording(name);
     // It came over by Alt-Svc: the first navigation went over HTTP/2.
     assert_eq!(all[0].protocol, "h2");
     let captures = h3(&all);
