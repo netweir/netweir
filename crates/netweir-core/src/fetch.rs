@@ -2986,6 +2986,11 @@ impl Fetcher {
                                 // too. Follow it if a recording shows a peer
                                 // that tells the two apart.
                                 if !self.again.records {
+                                    // First the request it holds (sent in
+                                    // 0-RTT on a resumed one), so the attempt
+                                    // has nothing left in flight when it hears
+                                    // it's given up, not once TCP has answered.
+                                    drop(pending);
                                     routes.abandon(&route, &host);
                                 }
                                 let done = dispatch(tcp, order, sent, view).await;
