@@ -183,6 +183,14 @@ That downloads Mozilla's Firefox 161.0 into `~/.netweir/firefox/`
 keeps for that build. The browser tests run on Firefox too, and the
 table further down lists what they skip there and why.
 
+On Linux, Mozilla ships Firefox as a `.tar.xz`, and it runs on a
+desktop's libraries. A minimal server or container image has neither
+`xz` nor those libraries, so install them first. On Ubuntu 24.04:
+
+```
+sudo apt install xz-utils libgtk-3-0t64 libasound2t64 libx11-xcb1 libdbus-glib-1-2
+```
+
 Firefox driven over WebDriver BiDi normally tells every page it's
 automated: `navigator.webdriver` is true and no setting turns that off.
 Netweir starts the Firefox it installed so that pages can't tell. CI
@@ -1122,6 +1130,12 @@ That isn't everything a site can check. `select_option`, and clearing a
 file input, change the element from a script and send the `input` and
 `change` events it would send; a page that checks `event.isTrusted` can
 tell those apart from a person's. In a service worker, the
-high-entropy client hints (`getHighEntropyValues`) come back empty, and
-headless Chrome on a Linux server without a GPU reports a software renderer
-to WebGL. Pass `headless=False` where that matters.
+high-entropy client hints (`getHighEntropyValues`) come back empty.
+
+WebGL names the machine's real graphics card, and Netweir doesn't hide
+it. A server without a GPU has no card to name, and what the page sees
+instead is a well-known sign of a server. Chrome reports its software
+renderer, SwiftShader, headless or not. Firefox on Linux reports
+`llvmpipe, or similar` with a window (under Xvfb, with Mesa installed),
+and has no WebGL at all headless. Where that matters, run on a machine
+with a GPU.
