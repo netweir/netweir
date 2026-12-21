@@ -102,6 +102,10 @@ request and write your own version from the idea, not the text.
 Browser profiles are the same: they come from captures of the real browser,
 made with `netweir-fingerprint`'s capture tool, never from another
 library's tables. The capture goes in `profiles/` beside the profile.
+`scripts/record/` drives a real Chrome or Firefox through every scenario
+the tests replay and writes those files: `record.py` records one scenario,
+`trim.py` keeps the requests the last version's files have, and `run.sh`
+does the recording on Linux in a container.
 
 ## Commits and pull requests
 
