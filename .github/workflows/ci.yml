@@ -96,6 +96,23 @@ jobs:
           tool: cargo-deny
       - run: cargo deny check advisories
 
+  # The oldest Rust the workspace says it builds with (rust-version in
+  # Cargo.toml): a dependency that needs a newer one fails here, not on
+  # a user's machine.
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: msrv
+        run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ steps.msrv.outputs.version }}
+      - run: cargo check --workspace --all-targets --locked
+
   test:
     strategy:
       fail-fast: false
