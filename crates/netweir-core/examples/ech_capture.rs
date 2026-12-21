@@ -189,6 +189,10 @@ fn answer(query: &[u8], ech: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+#[allow(
+    deprecated,
+    reason = "a loopback test server needs no post-quantum ring"
+)]
 async fn doh(dir: PathBuf, port: u16, ech: Vec<u8>) {
     let (cert_pem, cert_der, key_der) = {
         let cert_file = dir.join("doh-cert.pem");
