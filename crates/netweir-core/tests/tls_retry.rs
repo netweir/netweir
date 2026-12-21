@@ -408,8 +408,18 @@ async fn after_fast_fallback(
     then: Then,
     connections: usize,
 ) -> (Vec<Vec<u8>>, Vec<usize>, Duration) {
-    let (port, hellos) = front(move |_| then).await;
-    let quiet = std::net::UdpSocket::bind(("127.0.0.1", port)).unwrap();
+    // The silent QUIC socket takes the front's port number, made again if
+    // that's taken for UDP: on Windows a free TCP port can sit in a run of
+    // ports reserved for UDP, and the bind is refused (WSAEACCES).
+    let (port, hellos, quiet) = 'free: {
+        for _ in 0..100 {
+            let (port, hellos) = front(move |_| then).await;
+            if let Ok(quiet) = std::net::UdpSocket::bind(("127.0.0.1", port)) {
+                break 'free (port, hellos, quiet);
+            }
+        }
+        panic!("no port was free for both TCP and UDP in 100 tries");
+    };
     quiet.set_nonblocking(true).unwrap();
     let params = [
         (1, b"\x02h3\x02h2".to_vec()),
