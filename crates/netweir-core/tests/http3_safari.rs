@@ -204,7 +204,11 @@ async fn many_connections_vary_as_safaris_do() {
         let h3 = c.http3.as_ref().unwrap();
         settings.extend(h3.settings.iter().filter(|s| s.grease).map(|s| s.id));
     }
-    assert!(starts.len() > 3, "where the parameters start: {starts:?}");
+    // The start is drawn with Safari's recorded weights, 21 of 53 at
+    // initial_max_data and 14 at active_connection_id_limit, so 24
+    // connections start in at most 3 places 0.31% of the time, and in at
+    // most 2 places 0.0047% of the time.
+    assert!(starts.len() > 2, "where the parameters start: {starts:?}");
     assert_eq!(extensions.len(), 1, "one extension order");
     assert_eq!(settings.len(), N, "a new GREASE setting each time");
 }
