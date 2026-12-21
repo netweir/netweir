@@ -272,6 +272,14 @@ pub async fn install_firefox(
         "{base}/{version}/{platform}/en-US/{}",
         file.replace(' ', "%20")
     );
+    if file.ends_with(".tar.xz") && !has_xz() {
+        return Err(
+            "Firefox for Linux comes as a .tar.xz, and this machine has no xz to unpack it: \
+             install it (`sudo apt install xz-utils` on Debian and Ubuntu, `sudo dnf install xz` \
+             on Fedora), then run this again. Nothing was downloaded"
+                .into(),
+        );
+    }
     let mut options = FetchOptions::new(Profile::named("firefox").map_err(|e| e.to_string())?);
     // A download is over a hundred megabytes.
     options.timeout = Duration::from_secs(600);
@@ -349,6 +357,17 @@ fn hex(bytes: &[u8]) -> String {
 /// system's own tools: the disk image is mounted and its app copied out;
 /// the tarball is untarred; the Windows installer, already checked, is
 /// run only to extract itself, so nothing is installed into Program Files.
+/// Whether `xz`, which `tar -xJ` runs to unpack Firefox for Linux, is
+/// installed. Minimal container images leave it out.
+fn has_xz() -> bool {
+    std::process::Command::new("xz")
+        .arg("--version")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
 fn unpack_firefox(archive: &[u8], file: &str, partial: &Path) -> Result<(), String> {
     use std::process::{Command, Stdio};
 

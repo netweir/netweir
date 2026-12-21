@@ -22,6 +22,10 @@ enum Later {
 /// a far-off or busy server's TLS handshake does, and which answers /a
 /// after `hold_a`. Records when the first byte of each request's head
 /// arrives, by path.
+#[allow(
+    deprecated,
+    reason = "a loopback test server needs no post-quantum ring"
+)]
 async fn site(
     slow: Duration,
     later: Later,
