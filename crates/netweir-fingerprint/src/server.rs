@@ -214,7 +214,7 @@ impl Server {
         .await
     }
 
-    /// Like `start_h3_early`, but QUIC offers only
+    /// Like `start_h3_early`, but QUIC picks
     /// TLS_CHACHA20_POLY1305_SHA256, the suite a client on a machine
     /// without AES in hardware picks, so its sessions resume with it.
     pub async fn start_h3_early_chacha20(port: u16) -> io::Result<Server> {
@@ -333,8 +333,15 @@ impl Server {
                 config = tls_config_with(
                     &[b"h3"],
                     certificate.clone(),
-                    vec![rustls::crypto::ring::cipher_suite::TLS13_CHACHA20_POLY1305_SHA256],
+                    // QUIC's Initial packets are AES-128-GCM, which rustls
+                    // requires the server to have, so it comes second and
+                    // the server picks by its own order.
+                    vec![
+                        rustls::crypto::ring::cipher_suite::TLS13_CHACHA20_POLY1305_SHA256,
+                        rustls::crypto::ring::cipher_suite::TLS13_AES_128_GCM_SHA256,
+                    ],
                 );
+                config.ignore_client_order = true;
                 config.max_early_data_size = u32::MAX;
             }
             let hold = match early {
@@ -473,12 +480,20 @@ fn today() -> (i32, u8, u8) {
     (year as i32, month as u8, day as u8)
 }
 
+#[allow(
+    deprecated,
+    reason = "a loopback test server needs no post-quantum ring"
+)]
 fn tls_config(alpn: &[&[u8]], certificate: (Vec<u8>, Vec<u8>)) -> rustls::ServerConfig {
     let suites = rustls::crypto::ring::default_provider().cipher_suites;
     tls_config_with(alpn, certificate, suites)
 }
 
 /// `tls_config`, offering only `suites`.
+#[allow(
+    deprecated,
+    reason = "a loopback test server needs no post-quantum ring"
+)]
 fn tls_config_with(
     alpn: &[&[u8]],
     (cert_der, key_der): (Vec<u8>, Vec<u8>),
@@ -489,6 +504,13 @@ fn tls_config_with(
     let mut config =
         rustls::ServerConfig::builder_with_provider(Arc::new(rustls::crypto::CryptoProvider {
             cipher_suites: suites,
+            // Browsers send key shares for these, and a server that picks
+            // one answers without a HelloRetryRequest, as most do. rustls
+            // would otherwise pick P-384, and retry every handshake.
+            kx_groups: vec![
+                rustls::crypto::ring::kx_group::X25519,
+                rustls::crypto::ring::kx_group::SECP256R1,
+            ],
             ..rustls::crypto::ring::default_provider()
         }))
         .with_safe_default_protocol_versions()
