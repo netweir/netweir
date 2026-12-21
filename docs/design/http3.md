@@ -136,9 +136,9 @@ loop driving neqo, which is Netweir's and not Firefox's socket thread.
 ## When a request goes over HTTP/3
 
 Only a profile with an `[http3]` section moves to HTTP/3: today that's
-`firefox-161-macos`, `firefox-160-macos`, `chrome-158-macos`,
-`chrome-157-macos` and `safari-27-macos`. `firefox-160-macos` runs the
-same neqo as 161, the one Netweir builds. The older Firefox and Chrome
+`firefox-161-macos`, `firefox-160-macos`, `chrome-159-macos`,
+`chrome-158-macos`, `chrome-157-macos` and `safari-27-macos`.
+`firefox-160-macos` runs the same neqo as 161, the one Netweir builds. The older Firefox and Chrome
 profiles have no HTTP/3 recording and stay on TCP.
 This section is Firefox's, following Firefox 161.0's source and
 default preferences; Chrome's rules are
@@ -541,7 +541,8 @@ times, offered 64 KiB and 100 blocked streams, 64 KiB and none, and 1 MiB
 and 100: `profiles/*.h3-qpack.capture.json`, `*.h3-qpack-unblocked` and
 `*.h3-qpack-1mib`. Chrome for Testing 157.0.8103.79 was forced onto QUIC
 through the 50 ms relay, as for 0-RTT, and so was Google Chrome
-158.0.8127.89 for the 158 recordings. Firefox 160.0.1 and 161.0 found
+158.0.8127.89 for the 158 recordings and Google Chrome 159.0.8154.112 for
+the 159 ones. Firefox 160.0.1 and 161.0 found
 HTTP/3 from Alt-Svc. Safari 27.2 needed TCP to offer HTTP/1.1 only (`--http1`): with
 HTTP/2 it kept the page's requests on that connection.
 

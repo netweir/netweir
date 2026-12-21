@@ -114,8 +114,8 @@ mod tests {
         // certdata.txt, the same file as 3.132's, and webpki-root-certs
         // 1.0.11 is all of them.
         assert_eq!(bundled(Roots::Mozilla).count(), 118);
-        // chromium-roots 0.1.3: Chrome Root Store version 45, the PKI
-        // Metadata component Chrome 158 takes in place of its built-in 43.
+        // chromium-roots 0.1.3: Chrome Root Store version 45, the one
+        // Chrome 159 builds in.
         assert_eq!(bundled(Roots::Chromium).count(), 110);
         // The two stores differ: some of each are the other's not.
         let mozilla: Vec<&[u8]> = bundled(Roots::Mozilla).collect();

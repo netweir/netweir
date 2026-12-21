@@ -21,14 +21,14 @@ ends HTTP/3 when a chain that checks out ends at a root it didn't ship
 profile goes over HTTP/3 to a server whose root is Mozilla's and over TCP
 to one whose root came from `ca_certificates` (`docs/design/http3.md`).
 
-## How close the Chrome Root Store is to Chrome 158's
+## How close the Chrome Root Store is to Chrome 159's
 
 Chrome takes its roots from the PKI Metadata component it updates in the
 background, and falls back on the copy built into it only until that
 arrives. `chromium-roots` 0.1.3 is version 45 of the store, from
-component 1834; Chrome 158 builds in version 43
+component 1834, and Chrome 159 builds in version 45 too
 (`net/data/ssl/chrome_root_store/root_store.textproto` at
-158.0.8127.89), so a Chrome 158 that has been online trusts version 45.
+159.0.8154.112), so a Chrome 159 trusts it before it has been online.
 That is 110 roots. 0.1.2 was version 40, from a Chrome 154.
 
 ## How close Mozilla's list is to Firefox 161's

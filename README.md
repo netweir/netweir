@@ -33,7 +33,7 @@ of those words will mean when it is:
 
 Working today:
 
-- Fetching that is indistinguishable from Chrome 158, Firefox 161 or
+- Fetching that is indistinguishable from Chrome 159, Firefox 161 or
   Safari 27 on the wire, over HTTP/2 and HTTP/1.1, with cookies and
   redirects. Below: how that's proved, and the one known exception.
 - HTTP/3 the way Chrome, Firefox and Safari do it: once a site offers
@@ -451,7 +451,7 @@ extensions arrive, what the HTTP/2 settings frame says, which headers come
 first. A Python HTTP library gives itself away before it has
 asked for anything.
 
-Netweir sends what Chrome 158 sends. Not something close to it: the same
+Netweir sends what Chrome 159 sends. Not something close to it: the same
 ClientHello, the same HTTP/2 settings and priorities, the same headers in
 the same order and the same capitalisation over HTTP/1.1. Cookies go where
 Chrome puts them, and redirects are followed hop by hop the way Chrome
@@ -468,7 +468,8 @@ Firefox 161 is there too: `netweir.get(url, profile="firefox")`, or
 `profile="firefox"` in a spider's settings. Firefox sends its TLS extensions
 in a fixed order, with no GREASE, and the same test checks that order
 against a recording of the real browser, as well as everything above.
-Haven't updated yet? The versions before stay, as `chrome-157-macos`,
+Haven't updated yet? The versions before stay, as `chrome-158-macos`,
+`chrome-157-macos`,
 `chrome-156-macos`, `chrome-155-macos`, `chrome-154-macos`,
 `firefox-160-macos`, `firefox-159-macos`, `firefox-158-macos` and
 `firefox-156-macos`, and are tested the same way.
@@ -499,7 +500,7 @@ off.
 Chrome does too, through a fork of Cloudflare's quiche,
 [netweir/quiche](https://github.com/netweir/quiche), built on the same
 patched BoringSSL as Netweir's TCP connections. The fork sends what
-Chrome 158 sends that quiche didn't: its transport parameters, shuffled
+Chrome 159 sends that quiche didn't: its transport parameters, shuffled
 with fresh GREASE on every connection, its ClientHello split across two
 Initial packets among PING and PADDING frames, its HTTP/3 SETTINGS. A
 test holds that to a recording of Chrome, JA4 and all, and checks over
@@ -536,7 +537,7 @@ the page asks for them, not as a page, and the same test holds them to
 recordings of each browser loading an image: Chrome's, Firefox's, and
 Safari 27.2's over HTTP/1.1, HTTP/2 and HTTP/3.
 
-A login goes where the browser puts it. Chrome 158 and Firefox 161 were
+A login goes where the browser puts it. Chrome 159 and Firefox 161 were
 recorded holding an HTTP login and sending it with a navigation, a form, a
 script's request and an image; Netweir's `Authorization` header lands in
 the same place in each, and the same test checks it. Safari 27.2 was

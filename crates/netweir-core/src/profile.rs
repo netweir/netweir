@@ -16,6 +16,10 @@ use wreq::{Emulation, Group};
 /// Profiles shipped with netweir, by name.
 const BUILT_IN: &[(&str, &str)] = &[
     (
+        "chrome-159-macos",
+        include_str!("../../../profiles/chrome-159-macos.toml"),
+    ),
+    (
         "chrome-158-macos",
         include_str!("../../../profiles/chrome-158-macos.toml"),
     ),
@@ -62,7 +66,7 @@ const BUILT_IN: &[(&str, &str)] = &[
 ];
 
 /// What `profile="chrome"` means today.
-pub const DEFAULT: &str = "chrome-158-macos";
+pub const DEFAULT: &str = "chrome-159-macos";
 
 /// The newest profile of each browser, by its short name.
 const LATEST: &[(&str, &str)] = &[
@@ -795,12 +799,12 @@ mod tests {
     #[test]
     fn unknown_names_list_the_known_ones() {
         let err = Profile::named("netscape").unwrap_err();
-        assert!(err.0.contains("chrome-158-macos"), "{err}");
+        assert!(err.0.contains("chrome-159-macos"), "{err}");
     }
 
     #[test]
     fn typos_in_a_profile_are_errors() {
-        let src = include_str!("../../../profiles/chrome-158-macos.toml").replace(
+        let src = include_str!("../../../profiles/chrome-159-macos.toml").replace(
             r#"key_shares = ["X25519MLKEM768""#,
             r#"key_shares = ["X25519MLKEM769""#,
         );
@@ -810,7 +814,7 @@ mod tests {
             "{}
 speed = 11
 ",
-            include_str!("../../../profiles/chrome-158-macos.toml")
+            include_str!("../../../profiles/chrome-159-macos.toml")
         );
         assert!(Profile::from_toml(&extra).is_err());
     }
@@ -827,6 +831,8 @@ speed = 11
         assert!(brands.contains("\"Google Chrome\";v=\"157\""), "{brands}");
         let brands = Profile::chrome_brands("158").unwrap();
         assert!(brands.contains("\"Google Chrome\";v=\"158\""), "{brands}");
+        let brands = Profile::chrome_brands("159").unwrap();
+        assert!(brands.contains("\"Google Chrome\";v=\"159\""), "{brands}");
         assert_eq!(Profile::chrome_brands("1"), None);
     }
 }
