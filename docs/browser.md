@@ -1138,4 +1138,5 @@ instead is a well-known sign of a server. Chrome reports its software
 renderer, SwiftShader, headless or not. Firefox on Linux reports
 `llvmpipe, or similar` with a window (under Xvfb, with Mesa installed),
 and has no WebGL at all headless. Where that matters, run on a machine
-with a GPU.
+with a GPU. When Chrome's renderer is a software one, Netweir says so
+once per program, as a warning (from Python, on the `netweir` logger).
