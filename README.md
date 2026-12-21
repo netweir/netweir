@@ -478,6 +478,13 @@ Netweir copies both. Two cookies with the same path go out newest first.
 And once a site has answered over HTTP/1.1, Safari stops offering it
 HTTP/2 on new connections, so Netweir does the same.
 
+Every one of these was recorded on macOS, so its user agent and client
+hints say macOS on whatever machine Netweir runs. A browser Netweir drives
+on Linux says Linux. A site that sees both for one visitor, a cookie
+carried from `netweir.browser()` to `netweir.get()` for instance, sees two
+operating systems. Linux and Windows recordings are tracked in
+[#509](https://github.com/netweir/netweir/issues/509).
+
 Firefox goes over HTTP/3 too. When a site offers it in `Alt-Svc` or its
 HTTPS DNS record, which Netweir asks the system for as Firefox does, the
 next requests leave on neqo, the QUIC stack Firefox itself runs, set up

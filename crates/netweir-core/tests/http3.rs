@@ -2044,7 +2044,7 @@ async fn a_root_distrusted_after_a_date_refuses_what_came_later_over_http3() {
 #[tokio::test]
 async fn a_get_in_0rtt_on_a_chacha20_session_is_seen_as_early() {
     // A machine without AES in hardware resumes with
-    // TLS_CHACHA20_POLY1305_SHA256; the server offers nothing else here,
+    // TLS_CHACHA20_POLY1305_SHA256; the server picks it over anything else,
     // and still has to read the GET out of the 0-RTT packets.
     let mut server = Server::start_h3_early_chacha20(0).await.unwrap();
     let (fetcher, origin) = resuming(&mut server).await;
