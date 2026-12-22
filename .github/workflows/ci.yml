@@ -96,6 +96,23 @@ jobs:
           tool: cargo-deny
       - run: cargo deny check advisories
 
+  # The oldest Rust the workspace says it builds with (rust-version in
+  # Cargo.toml): a dependency that needs a newer one fails here, not on
+  # a user's machine.
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: msrv
+        run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ steps.msrv.outputs.version }}
+      - run: cargo check --workspace --all-targets --locked
+
   test:
     strategy:
       fail-fast: false
@@ -288,7 +305,7 @@ jobs:
 
   # HTTP/3 with the Firefox, Chrome and Safari profiles (netweir-core's
   # http3 feature): NSS built by scripts/nss.sh, then the tests that hold
-  # each request over HTTP/3 to Firefox 161's, Chrome 158's and Safari
+  # each request over HTTP/3 to Firefox 162's, Chrome 159's and Safari
   # 27's recordings. The quiche fork needs no C library of its own: it links the
   # BoringSSL the TCP connections already build. Every system and architecture a
   # wheel is built for builds it; the x86_64 macOS build runs its tests

@@ -1,5 +1,5 @@
 //! A request over HTTP/3 with the Firefox profile must look, on the wire,
-//! like Firefox 161's: profiles/firefox-161-macos.h3.capture.json recorded
+//! like Firefox 162's: profiles/firefox-162-macos.h3.capture.json recorded
 //! Firefox loading a page that set a cookie over HTTP/2, moving to HTTP/3
 //! on the server's Alt-Svc, then typing /image into the address bar, which
 //! loads /picture.png. Here netweir does the same against the same server,
@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use netweir_core::{FetchOptions, Fetcher, Outgoing, Profile};
 use netweir_fingerprint::{Capture, Quic, Server, differences, transport_parameter_order_differs};
 
-const PROFILE: &str = "firefox-161-macos";
+const PROFILE: &str = "firefox-162-macos";
 /// Whose 0-RTT recordings show a resumed connection sending the request it
 /// was made for in 0-RTT: Firefox 160.0.1, recorded with a profile that
 /// Mozilla's happy-eyeballs-release-rollout hadn't reached. The 0-RTT
@@ -2055,7 +2055,7 @@ async fn a_get_in_0rtt_on_a_chacha20_session_is_seen_as_early() {
     assert!(again.http3.as_ref().unwrap().early, "the GET went in 0-RTT");
 }
 
-/// What Firefox 161.0 sent a server offering a QPACK dynamic table, recorded
+/// What Firefox 162.0.1 sent a server offering a QPACK dynamic table, recorded
 /// on the capture server's `/qpack` page (its first request over HTTP/3 the probe, as it found HTTP/3 from Alt-Svc): `variant` "" offered
 /// 64 KiB and 100 blocked streams, "-unblocked" 64 KiB and none,
 /// "-1mib" 1 MiB and 100.
@@ -2076,7 +2076,8 @@ const QPACK_OFFERS: [(&str, u64, u64); 3] = [
 /// Over one HTTP/3 connection to a server offering `offer`: `page`
 /// navigated to, then each of `requests` from it, one after another,
 /// then a last fetch, once whatever the encoder still had to send is in.
-/// Returns what the server saw, in order.
+/// `/favicon.ico` goes as Firefox fetches a favicon: an image's headers
+/// with Priority `u=6`. Returns what the server saw, in order.
 async fn qpack_run(
     offer: netweir_fingerprint::QpackOffer,
     page: &str,
@@ -2095,8 +2096,14 @@ async fn qpack_run(
     let image = Outgoing::image(Some(page.clone()));
     for (path, is_image) in requests {
         let outgoing = if *is_image { &image } else { &script };
+        let favicon = [("priority".to_string(), "u=6".to_string())];
+        let headers: &[(String, String)] = if *path == "/favicon.ico" {
+            &favicon
+        } else {
+            &[]
+        };
         let response = fetcher
-            .send(&format!("{origin}{path}"), outgoing, &[])
+            .send(&format!("{origin}{path}"), outgoing, headers)
             .await;
         assert_eq!(response.unwrap().version, "HTTP/3", "{path}");
     }
@@ -2127,8 +2134,9 @@ async fn requests_use_a_servers_qpack_table_as_firefox_did() {
     // Firefox's QUIC is neqo, as Netweir's is: with Firefox's settings it
     // fills the table as Firefox did. The navigation before the fetches
     // goes before the server's SETTINGS, so it inserts nothing, as
-    // Firefox's went over HTTP/2; the favicon Firefox fetched inserted
-    // nothing either.
+    // Firefox's went over HTTP/2. Firefox 162's fetches send no Priority,
+    // so the favicon it fetched after the probe inserted its `u=6`, which
+    // the images then name.
     for (variant, capacity, blocked_streams) in QPACK_OFFERS {
         let recording = qpack_recording(variant);
         let offer = netweir_fingerprint::QpackOffer {
@@ -2140,6 +2148,7 @@ async fn requests_use_a_servers_qpack_table_as_firefox_did() {
             "/qpack",
             &[
                 ("/probe?0", false),
+                ("/favicon.ico", true),
                 ("/qpack/1", false),
                 ("/qpack/2", false),
                 ("/qpack/3", false),
@@ -2154,6 +2163,7 @@ async fn requests_use_a_servers_qpack_table_as_firefox_did() {
             &got,
             &[
                 "/probe?0",
+                "/favicon.ico",
                 "/qpack/1",
                 "/qpack/2",
                 "/qpack/3",
@@ -2161,7 +2171,7 @@ async fn requests_use_a_servers_qpack_table_as_firefox_did() {
                 "/picture.png?1",
                 "/picture.png?2",
             ],
-            7,
+            8,
         );
         assert!(differences.is_empty(), "{variant}: {differences:#?}");
         let (recorded, sent) = (last_h3(&recording), last_h3(&got));

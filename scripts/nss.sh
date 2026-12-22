@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the NSS that Firefox 161 ships, for netweir-core's `http3` feature.
+# Builds the NSS that Firefox 162 ships, for netweir-core's `http3` feature.
 #
 #   scripts/nss.sh [TARGET]
 #
@@ -7,13 +7,13 @@
 # target/nss/TARGET/, and the script ends by printing the two variables
 # cargo needs (and, on GitHub Actions, adds them to $GITHUB_ENV):
 #
-#   NSS_DIR=.../nss-3.133/nss  NSS_PREBUILT=1
+#   NSS_DIR=.../nss-3.134/nss  NSS_PREBUILT=1
 #
 # Needs bash, curl, python3 with gyp-next, and ninja (pip install
 # gyp-next ninja); on Windows, MSYS2's bash and an MSVC environment.
 #
-# The NSS release is the one Firefox 161.0 builds with
-# (security/nss/TAG-INFO: NSS_3_133_RTM). The tarball bundles NSPR 4.39,
+# The NSS release is the one Firefox 162.0.1 builds with
+# (security/nss/TAG-INFO: NSS_3_134_RTM). The tarball bundles NSPR 4.41,
 # where Firefox has 4.40; NSPR is NSS's portability layer and puts nothing
 # on the wire.
 #
@@ -25,9 +25,9 @@
 
 set -euo pipefail
 
-version=3.133
-nspr=4.39
-sha256=21a9fa95043631db5331ad9202d8c7e7475f7d8d94fdf92c01624563c88502b4
+version=3.134
+nspr=4.41
+sha256=d37c4871ec83d72f5b98450458d09eb57e068a0b148a7f7cf5f6fa928af9664f
 url="https://ftp.mozilla.org/pub/security/nss/releases/NSS_${version//./_}_RTM/src/nss-$version-with-nspr-$nspr.tar.gz"
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -145,19 +145,32 @@ if [ ! -f "$out/done" ]; then
     objcopy --redefine-syms="$map" "$a"
   done
 
+  # Adds archive $2's members to archive $1, both named as nss-rs names
+  # them.
+  fold() {
+    local into="$lib/$a_pre$1.$a_ext" from="$lib/$a_pre$2.$a_ext" tmp="$lib/fold.tmp.$a_ext"
+    case "$(uname -s)" in
+      Darwin) libtool -static -no_warning_for_no_symbols -o "$tmp" "$into" "$from" ;;
+      MINGW* | MSYS* | CYGWIN*) lib -nologo "-out:$tmp" "$into" "$from" ;;
+      *) { echo "create $tmp"; echo "addlib $into"; echo "addlib $from"
+          echo save; echo end; } | ar -M ;;
+    esac
+    mv "$tmp" "$into"
+  }
+
   # Since 3.133, freebl's ChaCha20-Poly1305 on arm64 calls HACL's 128-bit
   # vector code, which the build puts in hw-acc-crypto-avx; nss-rs links
   # that archive only on x86_64, so on arm64 it joins freebl_static.
   if [ "$arch" = arm64 ] && [ -f "$lib/libhw-acc-crypto-avx.a" ]; then
-    if [ "$(uname -s)" = Darwin ]; then
-      libtool -static -no_warning_for_no_symbols -o "$lib/freebl.tmp.a" \
-        "$lib/libfreebl_static.a" "$lib/libhw-acc-crypto-avx.a"
-    else
-      { echo "create $lib/freebl.tmp.a"
-        echo "addlib $lib/libfreebl_static.a"; echo "addlib $lib/libhw-acc-crypto-avx.a"
-        echo save; echo end; } | ar -M
-    fi
-    mv "$lib/freebl.tmp.a" "$lib/libfreebl_static.a"
+    fold freebl_static hw-acc-crypto-avx
+  fi
+
+  # Since 3.134, libssl reads a certificate's key through mozilla::pkix
+  # (lib/ssl/mozpkixwrappers.cpp), which the build puts in mozpkix_ssl;
+  # nss-rs doesn't link that archive, so it joins ssl. It needs no C++
+  # runtime.
+  if [ -f "$lib/${a_pre}mozpkix_ssl.$a_ext" ]; then
+    fold ssl mozpkix_ssl
   fi
 
   # An archive with no members, which every linker takes as nothing.

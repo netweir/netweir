@@ -178,7 +178,7 @@ It starts the Firefox at `$NETWEIR_FIREFOX`, or else the newest one
 netweir install firefox
 ```
 
-That downloads Mozilla's Firefox 161.0 into `~/.netweir/firefox/`
+That downloads Mozilla's Firefox 162.0.1 into `~/.netweir/firefox/`
 (`$NETWEIR_HOME` moves it), checked against the SHA-256 sums Netweir
 keeps for that build. The browser tests run on Firefox too, and the
 table further down lists what they skip there and why.
@@ -1138,4 +1138,5 @@ instead is a well-known sign of a server. Chrome reports its software
 renderer, SwiftShader, headless or not. Firefox on Linux reports
 `llvmpipe, or similar` with a window (under Xvfb, with Mesa installed),
 and has no WebGL at all headless. Where that matters, run on a machine
-with a GPU.
+with a GPU. When Chrome's renderer is a software one, Netweir says so
+once per program, as a warning (from Python, on the `netweir` logger).

@@ -83,7 +83,7 @@ async fn a_chrome_client_shared_by_many_requests_never_stalls() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_firefox_client_shared_by_many_requests_never_stalls() {
-    hammer("firefox-161-macos").await;
+    hammer("firefox-162-macos").await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

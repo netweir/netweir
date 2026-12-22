@@ -2,12 +2,12 @@
 trusting for certificates issued after a date (CKA_NSS_SERVER_DISTRUST_AFTER
 in NSS's certdata.txt).
 
-    python3 scripts/gen-distrust-after.py NSS_3_133_RTM
+    python3 scripts/gen-distrust-after.py NSS_3_134_RTM
 
 The argument is the NSS release tag whose certdata.txt to read, from the
-nss-dev/nss mirror on GitHub; a path to a certdata.txt works too. Use the
-tag of the NSS that the Firefox profiles' release ships (Firefox 161:
-NSS 3.133), the one webpki-root-certs' roots are checked against
+NSS repository on hg.mozilla.org; a path to a certdata.txt works too. Use
+the tag of the NSS that the Firefox profiles' release ships (Firefox 162:
+NSS 3.134), the one webpki-root-certs' roots are checked against
 (src/roots.rs).
 """
 
@@ -23,7 +23,7 @@ if os.path.exists(source):
         text = f.read()
     origin = "a local certdata.txt"
 else:
-    url = f"https://raw.githubusercontent.com/nss-dev/nss/{source}/lib/ckfw/builtins/certdata.txt"
+    url = f"https://hg.mozilla.org/projects/nss/raw-file/{source}/lib/ckfw/builtins/certdata.txt"
     text = urllib.request.urlopen(url).read().decode("utf-8")
     origin = f"NSS's lib/ckfw/builtins/certdata.txt at {source}"
 

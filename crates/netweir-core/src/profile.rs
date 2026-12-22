@@ -16,6 +16,10 @@ use wreq::{Emulation, Group};
 /// Profiles shipped with netweir, by name.
 const BUILT_IN: &[(&str, &str)] = &[
     (
+        "chrome-159-macos",
+        include_str!("../../../profiles/chrome-159-macos.toml"),
+    ),
+    (
         "chrome-159-linux",
         include_str!("../../../profiles/chrome-159-linux.toml"),
     ),
@@ -38,6 +42,10 @@ const BUILT_IN: &[(&str, &str)] = &[
     (
         "chrome-154-macos",
         include_str!("../../../profiles/chrome-154-macos.toml"),
+    ),
+    (
+        "firefox-162-macos",
+        include_str!("../../../profiles/firefox-162-macos.toml"),
     ),
     (
         "firefox-162-linux",
@@ -182,7 +190,8 @@ pub struct Profile {
 #[serde(deny_unknown_fields)]
 pub struct Http3 {
     /// The QUIC and HTTP/3 stack, set up as the browser sets it up:
-    /// "firefox-161" is neqo and NSS as Firefox 161 configures them,
+    /// "firefox-162" is neqo and NSS as Firefox 162 configures them, and
+    /// "firefox-161" the same without 162's PRIORITY_UPDATE frames,
     /// "chrome-157" netweir's quiche on btls as Chrome 157 configures its
     /// own QUIC, "safari-27" the same engine set up as Safari 27 was
     /// recorded setting up Apple's.
@@ -751,7 +760,7 @@ mod tests {
     }
 
     /// Where each browser puts Authorization, as recorded from Chrome 155
-    /// to 158 and Firefox 158 to 161
+    /// to 158 and Firefox 158 to 162
     /// (profiles/*.auth*.capture.json): Chrome straight after Host,
     /// Connection, Content-Length and Cache-Control, Firefox straight
     /// before Connection, in every kind of request. Earlier versions order
@@ -870,12 +879,12 @@ mod tests {
     #[test]
     fn unknown_names_list_the_known_ones() {
         let err = Profile::named("netscape").unwrap_err();
-        assert!(err.0.contains("chrome-158-macos"), "{err}");
+        assert!(err.0.contains("chrome-159-macos"), "{err}");
     }
 
     #[test]
     fn typos_in_a_profile_are_errors() {
-        let src = include_str!("../../../profiles/chrome-158-macos.toml").replace(
+        let src = include_str!("../../../profiles/chrome-159-macos.toml").replace(
             r#"key_shares = ["X25519MLKEM768""#,
             r#"key_shares = ["X25519MLKEM769""#,
         );
@@ -885,7 +894,7 @@ mod tests {
             "{}
 speed = 11
 ",
-            include_str!("../../../profiles/chrome-158-macos.toml")
+            include_str!("../../../profiles/chrome-159-macos.toml")
         );
         assert!(Profile::from_toml(&extra).is_err());
     }
@@ -902,6 +911,8 @@ speed = 11
         assert!(brands.contains("\"Google Chrome\";v=\"157\""), "{brands}");
         let brands = Profile::chrome_brands("158").unwrap();
         assert!(brands.contains("\"Google Chrome\";v=\"158\""), "{brands}");
+        let brands = Profile::chrome_brands("159").unwrap();
+        assert!(brands.contains("\"Google Chrome\";v=\"159\""), "{brands}");
         assert_eq!(Profile::chrome_brands("1"), None);
     }
 }

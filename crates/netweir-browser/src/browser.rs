@@ -324,7 +324,8 @@ async fn user_agent_of(browser: &Arc<Inner>, env: &Environment, own: &str) -> Re
                 let me = Browser {
                     inner: browser.clone(),
                 };
-                let metadata = me.own_metadata().await?;
+                let mut metadata = me.own_metadata().await?;
+                take_renderer(&mut metadata);
                 let version = browser.call("", "Browser.getVersion", json!({})).await?;
                 // Hints emptied by someone's --user-agent switch would be
                 // sent as empty headers.
@@ -472,8 +473,9 @@ impl Browser {
             // high-entropy client hints, which each page's override puts
             // back.
             if !options.args.iter().any(|a| a.starts_with("--user-agent=")) {
-                let (own, metadata, kept) =
+                let (own, mut metadata, kept) =
                     headless_identity(&executable, &options.args, options.timeout).await?;
+                take_renderer(&mut metadata);
                 if kept {
                     // The user agent says only the major version.
                     let full = metadata["fullVersion"].as_str().unwrap_or_default();
@@ -851,7 +853,11 @@ impl Browser {
             let probed = hints.is_some();
             let metadata = match hints {
                 Some(hints) => hints,
-                None => browser.own_metadata().await?,
+                None => {
+                    let mut own = browser.own_metadata().await?;
+                    take_renderer(&mut own);
+                    own
+                }
             };
             // A Chrome running with a --user-agent flag of someone else's
             // reports emptied hints, and an override would send them as
@@ -958,6 +964,10 @@ impl Browser {
     /// serves no chrome:// pages, so there it's an https page a route
     /// answers, which never leaves Chrome.
     async fn own_metadata(&self) -> Result<Value> {
+        // What WebGL names as the graphics card, as a page reads it.
+        const RENDERER: &str = "(() => { const gl = document.createElement('canvas')\
+            .getContext('webgl'); const d = gl && gl.getExtension('WEBGL_debug_renderer_info'); \
+            return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : null; })()";
         const HINTS: &str = "navigator.userAgentData && navigator.userAgentData\
             .getHighEntropyValues(['architecture', 'bitness', 'formFactors', \
             'fullVersionList', 'model', 'platformVersion', 'uaFullVersion', 'wow64'])";
@@ -992,9 +1002,15 @@ impl Browser {
             page.evaluate(HINTS).await
         }
         .await;
+        let renderer = match read {
+            Ok(_) => page.evaluate(RENDERER).await.ok(),
+            Err(_) => None,
+        };
         page.close().await?;
         let values = read?;
         Ok(json!({
+            // Not a hint: `take_renderer` takes it out before an override.
+            "webglRenderer": renderer.filter(Value::is_string),
             "brands": values["brands"],
             "fullVersionList": values["fullVersionList"],
             "platform": values["platform"],
@@ -1786,6 +1802,34 @@ type Answer = Arc<tokio::sync::OnceCell<Result<(String, Value, bool)>>>;
 /// already waiting and no further, so the next launch asks again.
 static KNOWN: Mutex<Option<HashMap<Key, Answer>>> = Mutex::new(None);
 
+/// Takes the WebGL renderer `own_metadata` read out of `metadata`, so
+/// no override sends it, and warns, once a program, when it's a software
+/// one: a page reading it can tell the machine has no GPU.
+fn take_renderer(metadata: &mut Value) {
+    static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let Some(renderer) = metadata
+        .as_object_mut()
+        .and_then(|m| m.remove("webglRenderer"))
+    else {
+        return;
+    };
+    if let Some(name) = renderer.as_str().filter(|r| software_renderer(r))
+        && !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed)
+    {
+        crate::warn(&format!(
+            "WebGL here names a software renderer ({name}), so pages can tell this \
+             machine has no GPU; see \"Not looking automated\" in docs/browser.md"
+        ));
+    }
+}
+
+/// Whether WebGL's renderer string is one that draws without a GPU.
+fn software_renderer(renderer: &str) -> bool {
+    ["SwiftShader", "llvmpipe", "softpipe", "Basic Render Driver"]
+        .iter()
+        .any(|s| renderer.contains(s))
+}
+
 fn identity_key(executable: &Path, extra: &[String]) -> Key {
     let meta = std::fs::metadata(executable).ok();
     (
@@ -2471,6 +2515,27 @@ pub(crate) async fn set_context_cookies(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_software_renderer_is_taken_out_of_the_hints_and_named() {
+        let mut metadata = json!({
+            "platform": "Linux",
+            "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) \
+                              (0x0000C0DE)), SwiftShader driver)",
+        });
+        take_renderer(&mut metadata);
+        assert_eq!(metadata, json!({"platform": "Linux"}));
+        assert!(software_renderer("llvmpipe (LLVM 17.0.6, 256 bits)"));
+        assert!(software_renderer(
+            "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)"
+        ));
+        assert!(!software_renderer(
+            "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)"
+        ));
+        assert!(!software_renderer(
+            "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Direct3D11)"
+        ));
+    }
 
     #[test]
     fn a_proxy_login_comes_off_the_url_chrome_gets() {

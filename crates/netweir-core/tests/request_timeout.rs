@@ -107,7 +107,7 @@ async fn a_server_that_never_answers_over_tcp() {
 #[tokio::test]
 async fn a_tls_handshake_that_never_finishes() {
     times_out(
-        options("firefox-161-macos"),
+        options("firefox-162-macos"),
         &format!("https://127.0.0.1:{}/", silent_tcp()),
         1,
     )
@@ -118,7 +118,7 @@ async fn a_tls_handshake_that_never_finishes() {
 async fn an_https_record_that_never_comes() {
     // Firefox's Happy Eyeballs waits for the record; the resolver here
     // holds every answer a minute, and the origin never answers either.
-    let mut options = options("firefox-161-macos");
+    let mut options = options("firefox-162-macos");
     let port = silent_tcp();
     options.resolve = vec![(
         "origin.test".into(),
@@ -135,7 +135,7 @@ async fn an_https_record_that_never_comes() {
 
 #[tokio::test]
 async fn a_quic_handshake_that_never_finishes() {
-    for profile in ["firefox-161-macos", "chrome-158-macos"] {
+    for profile in ["firefox-162-macos", "chrome-158-macos"] {
         let mut options = options(profile);
         let port = silent_tcp();
         options.resolve = vec![(
