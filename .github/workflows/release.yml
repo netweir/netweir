@@ -298,6 +298,9 @@ jobs:
         env:
           HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
+          # A URL pasted into the secret can keep a trailing newline or space,
+          # and curl rejects the URL as malformed.
+          HOOK=$(printf '%s' "$HOOK" | tr -d '[:space:]')
           if [ -z "$HOOK" ]; then echo "CLOUDFLARE_DEPLOY_HOOK isn't set, so netweir.com wasn't rebuilt"; exit 0; fi
           # The release already exists by now, so a failed hook is a warning,
           # not a failed release.
