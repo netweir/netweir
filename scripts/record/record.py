@@ -17,9 +17,12 @@ The browsers and drivers are found from these, with the default:
     CHROMEDRIVER     chromedriver on PATH (the browser's own version)
     FIREFOX          Firefox where macOS installs it
     GECKODRIVER      geckodriver on PATH
+    CERTUTIL         certutil on PATH
 
-Firefox needs certutil (NSS's tools) to trust the server's certificate.
-On Linux, run.sh does it all in a container (see Dockerfile).
+Firefox needs NSS's certutil to trust the server's certificate. On
+Windows, point CERTUTIL at NSS's certutil.exe: the certutil.exe Windows
+ships is a different tool. On Linux, run.sh does it all in a container
+(see Dockerfile).
 """
 
 import base64
@@ -27,7 +30,6 @@ import hashlib
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -40,6 +42,7 @@ CHROMEDRIVER = os.environ.get("CHROMEDRIVER", "chromedriver")
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 FIREFOX = os.environ.get("FIREFOX", "/Applications/Firefox.app/Contents/MacOS/firefox")
 GECKODRIVER = os.environ.get("GECKODRIVER", "geckodriver")
+CERTUTIL = os.environ.get("CERTUTIL", "certutil")
 home = os.environ.get("NETWEIR_HOME", os.path.expanduser("~/.netweir"))
 CERT = os.path.join(home, "capture", "cert.pem")
 
@@ -86,9 +89,9 @@ def call(driver, method, path, body=None, timeout=120):
 def firefox_profile(tmp):
     prof = os.path.join(tmp, "profile")
     os.makedirs(prof)
-    subprocess.run(["certutil", "-N", "--empty-password", "-d", f"sql:{prof}"], check=True)
+    subprocess.run([CERTUTIL, "-N", "--empty-password", "-d", f"sql:{prof}"], check=True)
     subprocess.run(
-        ["certutil", "-A", "-d", f"sql:{prof}", "-n", "netweir-capture", "-t", "P,,", "-i", CERT],
+        [CERTUTIL, "-A", "-d", f"sql:{prof}", "-n", "netweir-capture", "-t", "P,,", "-i", CERT],
         check=True,
     )
     prefs = {"network.http.http3.disable_when_third_party_roots_found": False}
@@ -215,9 +218,9 @@ with open(raw, "w") as f:
             time.sleep(2)
         time.sleep(3)
     finally:
-        server.send_signal(signal.SIGINT)
-        time.sleep(0.5)
-        server.kill()
+        # The server writes each capture as it ends, so stopping it loses
+        # nothing. terminate() works on Windows, where SIGINT can't be sent.
+        server.terminate()
         server.wait()
 
 with open(raw) as f:
