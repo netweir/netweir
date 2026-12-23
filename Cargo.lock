@@ -1691,7 +1691,7 @@ dependencies = [
 [[package]]
 name = "octets"
 version = "0.3.7"
-source = "git+https://github.com/netweir/quiche?rev=d6baf79e04798338c09cc252e537ee4faa065b15#d6baf79e04798338c09cc252e537ee4faa065b15"
+source = "git+https://github.com/netweir/quiche?rev=0c415b46c1a695bcb2960a0c4f78f9fc695869cb#0c415b46c1a695bcb2960a0c4f78f9fc695869cb"
 
 [[package]]
 name = "oid-registry"
@@ -1949,7 +1949,7 @@ dependencies = [
 [[package]]
 name = "quiche"
 version = "0.30.1"
-source = "git+https://github.com/netweir/quiche?rev=d6baf79e04798338c09cc252e537ee4faa065b15#d6baf79e04798338c09cc252e537ee4faa065b15"
+source = "git+https://github.com/netweir/quiche?rev=0c415b46c1a695bcb2960a0c4f78f9fc695869cb#0c415b46c1a695bcb2960a0c4f78f9fc695869cb"
 dependencies = [
  "btls",
  "btls-sys",
