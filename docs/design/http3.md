@@ -510,6 +510,11 @@ handshake is done: QUICHE marks it for retransmission on the spot
 (QuicSession::OnZeroRttRejected,
 QuicSentPacketManager::MarkZeroRttPacketsForRetransmission), and
 netweir/quiche does the same where quiche waited for loss detection.
+It also goes on with the handshake in the same call once BoringSSL has
+told of the rejection (TlsClientHandshaker::HandleZeroRttReject calls
+AdvanceHandshake again): quiche waited for another packet, and when the
+server's whole flight came in one datagram there was none, so the
+resend waited for the probe timeout all the same.
 `profiles/chrome-157-macos.h3-0rtt.capture.json` recorded Chrome for
 Testing 157.0.8103.79 on `/zero-rtt`, forced onto QUIC, through a relay
 that held each datagram back 50 ms (on localhost a resumed handshake is
