@@ -369,7 +369,11 @@ jobs:
           echo "f88df5591ee50d6e86625efd6e5f9c7b0dd4cba61e27ab533b1990115e100caf  $HOME/bin/nsinstall" | sha256sum -c -
           sed -i '1i #! /usr/bin/env python3' "$HOME/bin/nsinstall"
           chmod +x "$HOME/bin/nsinstall"
-          python3 -m pip install mozfile==3.0.0
+          printf '%s\n' \
+            'mozfile==3.0.0 --hash=sha256:3b0afcda2fa8b802ef657df80a56f21619008f61fcc14b756124028d7b7adf5c' \
+            'six==1.17.0 --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274' \
+            > "$RUNNER_TEMP/mozfile.txt"
+          python3 -m pip install --require-hashes -r "$RUNNER_TEMP/mozfile.txt"
           { echo C:/msys64/usr/bin; echo C:/msys64/mingw64/bin; cygpath -m "$HOME/bin"; } >> "$GITHUB_PATH"
           case "${VSCMD_VER%%.*}" in 17) year=2022 ;; 18) year=2026 ;; *) year= ;; esac
           if [ -n "$year" ]; then

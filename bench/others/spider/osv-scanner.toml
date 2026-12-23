@@ -1,0 +1,20 @@
+# OSV-Scanner reads this file for the lockfile beside it, not the one
+# at the repository root.
+
+# The spider crate, which the crawl benchmark measures,
+# pins sqlx 0.8 (libsqlite3-sys 0.30, rsa 0.9) and nalgebra (paste). The
+# benchmark crawls pages we generate on localhost and opens no database.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0459"
+ignoreUntil = 2027-03-31
+reason = "libsqlite3-sys via spider's sqlx; benchmark only, no database opened"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2023-0071"
+ignoreUntil = 2027-03-31
+reason = "rsa (Marvin) via spider's sqlx; benchmark only, no RSA decryption"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0436"
+ignoreUntil = 2027-03-31
+reason = "paste unmaintained, via spider's nalgebra; benchmark only"

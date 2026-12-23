@@ -1,0 +1,35 @@
+# OSV-Scanner reads this file for the lockfile beside it, not the one
+# at the repository root.
+
+# Cheerio-select requires css-select 5, which
+# fails on domutils 4 ("adapter.isTag is not a function"), and the fixes
+# are only in domutils 4.1.0. The benchmark parses pages we generate.
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 via Crawlee's cheerio; benchmark on our own pages only"
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 via Crawlee's cheerio; benchmark on our own pages only"
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 via Crawlee's cheerio; benchmark on our own pages only"
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 via Crawlee's cheerio; benchmark on our own pages only"
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 via Crawlee's cheerio; benchmark on our own pages only"
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 via Crawlee's cheerio; benchmark on our own pages only"

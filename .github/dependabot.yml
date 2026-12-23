@@ -41,3 +41,8 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # The recorder's base image is pinned by digest; this moves the digest.
+  - package-ecosystem: docker
+    directory: /scripts/record
+    schedule:
+      interval: weekly
