@@ -226,11 +226,13 @@ default preferences; Chrome's rules are
   the host's name even for an IP address, which gets ECH GREASE but no
   `server_name`, and a second ClientHello after a HelloRetryRequest
   repeats the first one's ECH GREASE.
-  `profiles/firefox-161-macos.ech.capture.json` recorded Firefox
-  161.0's outer and inner ClientHellos, decrypted with a key
+  `profiles/firefox-162-macos.ech.capture.json` recorded Firefox
+  162.0.1's outer and inner ClientHellos, and
+  `profiles/firefox-161-macos.ech.capture.json` Firefox 161.0's,
+  decrypted with a key
   `examples/ech_capture.rs` holds, for `maximum_name_length` 0 and 64
   and for cipher suites with ChaCha20-Poly1305 first and last, and its
-  ECH GREASE for a short and a long host name, 127.0.0.1 and ::1. They
+  ECH GREASE for a short and a long host name, 127.0.0.1 and ::1. Both
   are Firefox 160.0.1's (`profiles/firefox-160-macos.ech.capture.json`)
   but for what's drawn for each connection, with Happy Eyeballs on or
   off.
@@ -266,7 +268,8 @@ default preferences; Chrome's rules are
   the origin's host and port has no routed host to compare, so the entry
   that failed is tried again (`nsHttpConnectionInfo`'s constructor):
   for `. alpn=h2,http/1.1 ech=...` Firefox 160.0.1 made three
-  connections, and so did Firefox 161.0 without Happy Eyeballs. Such a record's connections go as the origin's do, with
+  connections, and so did Firefox 161.0 and 162.0.1 without Happy
+  Eyeballs. Such a record's connections go as the origin's do, with
   no route of their own. Under the failed connection's name, an entry
   from a record that named no ALPN is left out as well
   (`SVCBRecord::GetSelectedAlpn` fails, `nsHttpTransaction.cpp:1227`).
@@ -283,29 +286,32 @@ default preferences; Chrome's rules are
   fast fallback that moves the request onto its route is one restart in
   HTTP/3's place, as HTTP/3 failing would be, so the backup itself is
   a connection the ten don't count. All of that is without Happy
-  Eyeballs. With it (`[http3] happy_eyeballs`, on in both Firefox
+  Eyeballs. With it (`[http3] happy_eyeballs`, on in the Firefox
   profiles for Mozilla's `happy-eyeballs-release-rollout`), Firefox 161.0
-  resolves the records within the connection attempt
+  and 162.0.1 resolve the records within the connection attempt
   (`HappyEyeballsConnectionAttempt`), and `PrepareConnInfoForRetry`
   never runs: a failed connection from a record, or a failed fast
   fallback, is the request's failure, made again only when it was reset
   or closed, where it went, as without records (`IS_RETRY`, up to 10
   connections, the ECH kept). For a record with ECH and the origin's
-  port it made one connection after an alert, ten after a reset; for a
+  port each made one connection after an alert, ten after a reset; for a
   fast fallback, one after an alert. A reset restarts the transaction,
   which makes an attempt of its own (`nsHttpTransaction::Restart`): the
   last one's QUIC connection is dropped without a word to the server
   (`HappyEyeballsConnectionAttempt::Abandon`), a new one sends its first
   flight, and TCP follows once
   `network.http.happy_eyeballs_connection_attempt_delay` (50 ms) is up.
-  Firefox 161.0 made ten such pairs for a fast fallback whose TCP was
+  Firefox 161.0 and 162.0.1 made ten such pairs for a fast fallback whose
+  TCP was
   reset each time, and nothing more on any of the ten QUIC connections,
   nor on the one an alert ended. A record with a port of its own went
-  the same way: Firefox 161.0 sent its ECH to that port, with the
-  ClientHello it sends at the origin's, made one connection after an
+  the same way: Firefox 161.0 and 162.0.1 sent the record's ECH to that
+  port, with the ClientHello each sends at the origin's, and made one
+  connection after an
   alert with Happy Eyeballs and two without. A server that rejected ECH
   and sent its configuration to retry with got one more connection from
-  Firefox 161.0, with it, with Happy Eyeballs and without, and the next
+  Firefox 161.0 and 162.0.1, with it, with Happy Eyeballs and without,
+  and the next
   request did the same again: the configuration isn't kept. Under Happy
   Eyeballs, too, no
   connection starts until the origin's HTTPS record has answered, or
@@ -384,8 +390,9 @@ default preferences; Chrome's rules are
   the backup's waits in its own entry, unused. Recorded from Firefox
   160.0.1 with `network.http.http3.alt-svc-mapping-for-testing` and an
   alternative whose QUIC went unanswered: two TCP connections, the
-  answer on the second; Firefox 161.0 without Happy Eyeballs did the
-  same. With Happy Eyeballs, Firefox 161.0 made no restart: the request
+  answer on the second; Firefox 161.0 and 162.0.1 without Happy Eyeballs
+  did the same. With Happy Eyeballs, Firefox 161.0 and 162.0.1 made no
+  restart: the request
   went over the attempt's own TCP connection, which offered
   `compress_certificate`, and the fetcher does that under `[http3]
   happy_eyeballs`. That attempt's QUIC, a fresh one, sent only the probe

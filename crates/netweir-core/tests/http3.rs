@@ -686,9 +686,10 @@ async fn alt_svc_clear_and_max_age_are_honoured() {
 #[tokio::test]
 async fn a_network_that_drops_udp_falls_back_to_tcp_and_stops_trying_http3() {
     // Without Happy Eyeballs, whose QUIC keeps trying until neqo's idle
-    // timeout. With it, Firefox 161.0 dropped the attempt once TCP was up
-    // and made a new one for the next request, so nothing timed out to
-    // rule HTTP/3 out (with_happy_eyeballs_a_request_rides_the_attempts_tcp_connection).
+    // timeout. With it, Firefox 161.0 and 162.0.1 dropped the attempt once TCP
+    // was up and made a new one for the next request, so nothing timed out to
+    // rule HTTP/3 out
+    // (with_happy_eyeballs_a_request_rides_the_attempts_tcp_connection).
     let h3 = Server::start_h3(0, None).await.unwrap();
     let tcp = Server::start().await.unwrap();
     let origin = format!("https://localhost:{}", tcp.port);
@@ -822,9 +823,9 @@ async fn a_request_that_moves_to_tcp_goes_as_a_retry() {
     // QUIC went unanswered: the backup timer's TCP connection
     // (FallbackTransaction) offered compress_certificate; once it was up
     // the request was restarted on the direct route (IS_RETRY) and went
-    // over a connection of its own, without it, the backup's waiting in
-    // an entry of its own. Firefox 161.0 did the same without Happy
-    // Eyeballs.
+    // over a connection of its own, without it, the backup's waiting in an
+    // entry of its own. Firefox 161.0 and 162.0.1 did the same without
+    // Happy Eyeballs.
     let h3 = Server::start_h3(0, None).await.unwrap();
     let tcp = Server::start().await.unwrap();
     let slow = slow_tcp(tcp.port, Duration::ZERO, Duration::from_millis(1000)).await;
@@ -856,10 +857,10 @@ async fn a_request_that_moves_to_tcp_goes_as_a_retry() {
 
 #[tokio::test]
 async fn with_happy_eyeballs_a_request_rides_the_attempts_tcp_connection() {
-    // Recorded from Firefox 161.0 with Happy Eyeballs, an h3 alternative
-    // whose QUIC went unanswered: the request went over the attempt's TCP
-    // connection, which offered compress_certificate, with no restart.
-    // (What its QUIC attempt sent after is the next test's.)
+    // Recorded from Firefox 161.0 and 162.0.1 with Happy Eyeballs, an h3
+    // alternative whose QUIC went unanswered: the request went over the
+    // attempt's TCP connection, which offered compress_certificate, with
+    // no restart. (What its QUIC attempt sent after is the next test's.)
     let h3 = Server::start_h3(0, None).await.unwrap();
     let tcp = Server::start().await.unwrap();
     let slow = slow_tcp(tcp.port, Duration::ZERO, Duration::from_millis(1000)).await;

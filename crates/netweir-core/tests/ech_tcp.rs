@@ -1,13 +1,13 @@
 //! A request over TCP with ECH from an HTTPS record must send Firefox's
-//! ClientHellos: profiles/firefox-161-macos.ech.capture.json recorded
-//! Firefox 161.0's outer and inner ones (examples/ech_capture.rs holds
-//! the ECH key, so the inner one is decrypted), and its ECH GREASE. They
-//! are Firefox 160.0.1's (profiles/firefox-160-macos.ech.capture.json)
-//! but for what's drawn for each connection.
-//! Netweir's are recorded the same way here and held to it: every byte the
-//! same but what's drawn for each connection. Then a server holding the
-//! key must accept ECH and finish the handshake, with a HelloRetryRequest
-//! too.
+//! ClientHellos: profiles/firefox-162-macos.ech.capture.json recorded
+//! Firefox 162.0.1's outer and inner ones (examples/ech_capture.rs holds
+//! the ECH key, so the inner one is decrypted), and its ECH GREASE, and
+//! profiles/firefox-161-macos.ech.capture.json Firefox 161.0's. Both are
+//! Firefox 160.0.1's (profiles/firefox-160-macos.ech.capture.json) but for
+//! what's drawn for each connection. Netweir's are recorded the same way
+//! here and held to it: every byte the same but what's drawn for each
+//! connection. Then a server holding the key must accept ECH and finish
+//! the handshake, with a HelloRetryRequest too.
 
 #![cfg(feature = "http3")]
 
@@ -45,7 +45,7 @@ struct Recording {
     inner: Vec<u8>,
 }
 
-/// What profiles/firefox-161-macos.ech.capture.json holds.
+/// What profiles/PROFILE.ech.capture.json holds.
 struct Recorded {
     private: Vec<u8>,
     recordings: Vec<Recording>,
@@ -53,9 +53,9 @@ struct Recorded {
     grease: Vec<(String, Vec<u8>)>,
 }
 
-fn recorded() -> Recorded {
+fn recorded(profile: &str) -> Recorded {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../profiles/firefox-161-macos.ech.capture.json");
+        .join(format!("../../profiles/{profile}.ech.capture.json"));
     let json: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let field = |v: &serde_json::Value, name: &str| unhex(v[name].as_str().unwrap());
@@ -198,19 +198,25 @@ fn netweir_hello(profile: &str, config_list: &[u8]) -> Vec<u8> {
 
 #[test]
 fn the_ech_client_hellos_over_tcp_are_firefoxs() {
-    let recorded = recorded();
+    for profile in ["firefox-161-macos", "firefox-162-macos"] {
+        ech_client_hellos_are_firefoxs(profile);
+    }
+}
+
+fn ech_client_hellos_are_firefoxs(profile: &str) {
+    let recorded = recorded(profile);
     let private = &recorded.private;
     for firefox in recorded.recordings {
         // The configuration's cipher suites, after its 32-byte X25519 key.
         let list = &firefox.config_list;
         let suites = u16::from_be_bytes([list[43], list[44]]) as usize;
         let what = format!(
-            "maximum_name_length {}, cipher suites {}",
+            "{profile}, maximum_name_length {}, cipher suites {}",
             firefox.maximum_name_length,
             ech_open::hex(&list[45..45 + suites])
         );
         let config = &firefox.config_list[2..];
-        let ours = netweir_hello("firefox-161-macos", &firefox.config_list);
+        let ours = netweir_hello(profile, &firefox.config_list);
         assert_eq!(
             shape(&ours, false),
             shape(&firefox.outer, false),
@@ -344,7 +350,7 @@ fn every_profile_that_asks_sends_nss_ech_grease() {
         profiles.len() >= 4 && profiles.iter().all(|p| p.starts_with("firefox-")),
         "{profiles:?}"
     );
-    let recorded = recorded();
+    let recorded = recorded("firefox-162-macos");
     let (host, firefox) = &recorded.grease[0];
     let ech_payload = |hello: &[u8]| {
         let p = parts(&hello[4..]).unwrap();
@@ -457,7 +463,7 @@ fn ech_grease_is_firefoxs() {
     // ChaCha20-Poly1305 by a random bit (line 2257), a random configuration
     // ID and enc, and a payload as long as the EncodedClientHelloInner
     // padded for a maximum_name_length of 100 (line 2194, greaseEchSize).
-    let recorded = recorded();
+    let recorded = recorded("firefox-162-macos");
     for (host, firefox) in &recorded.grease {
         let (proxy, hellos) = proxied_hello_catcher();
         let fetcher = proxied_fetcher(&proxy);
@@ -592,7 +598,7 @@ fn accepted_handshake(
 fn a_server_with_the_key_accepts_ech_and_the_handshake_finishes() {
     // The ClientHelloInner's compressed extensions, delegated_credentials
     // and record_size_limit among them, have to decode on the server.
-    let recorded = recorded();
+    let recorded = recorded("firefox-162-macos");
     let firefox = &recorded.recordings[0];
     let config = &firefox.config_list[2..];
     let (port, accepted) = ech_server(&recorded.private, config, None);
@@ -614,7 +620,7 @@ fn ech_is_accepted_after_a_hello_retry_request() {
     // A server that takes only P-384, which the profile offers but sends
     // no key share for, asks for one (HelloRetryRequest), and the second
     // ClientHello has to carry ECH that it accepts too.
-    let recorded = recorded();
+    let recorded = recorded("firefox-162-macos");
     let firefox = &recorded.recordings[0];
     let config = &firefox.config_list[2..];
     let (port, accepted) = ech_server(&recorded.private, config, Some("P-384"));
@@ -627,12 +633,13 @@ fn ech_is_accepted_after_a_hello_retry_request() {
 
 #[test]
 fn a_rejected_ech_is_tried_again_once_with_the_servers_configurations() {
-    // Recorded from Firefox 161.0, with Happy Eyeballs and without: a
-    // server whose key isn't the record's rejected ECH and sent its own
-    // configuration; Firefox made one more connection, with it, which
-    // the server accepted and answered, and nothing else. (A second
-    // request did the same again: the configuration isn't kept.)
-    let recorded = recorded();
+    // Recorded from Firefox 161.0 and 162.0.1, with Happy Eyeballs and
+    // without: a server whose key isn't the record's rejected ECH and
+    // sent its own configuration; Firefox made one more connection,
+    // with it, which the server accepted and answered, and nothing
+    // else. (A second request did the same again: the configuration
+    // isn't kept.)
+    let recorded = recorded("firefox-162-macos");
     let firefox = &recorded.recordings[0];
     let (server, accepted) = ech_server(&recorded.private, &firefox.config_list[2..], None);
     let (port, hellos) = hello_relay(server);
@@ -672,7 +679,7 @@ fn ech_grease_on_a_resumption_is_as_long_as_nss_makes_it() {
     // Without a record the hello carries ECH GREASE; once a session is
     // in, the next one resumes it, with a pre_shared_key the GREASE
     // payload has to count, as NSS's does.
-    let recorded = recorded();
+    let recorded = recorded("firefox-162-macos");
     let firefox = &recorded.recordings[0];
     let (port, accepted) = ech_server(&recorded.private, &firefox.config_list[2..], None);
     let fetcher = fetcher("firefox-162-macos", "origin.test", port, None);
@@ -749,7 +756,7 @@ fn ech_grease_is_the_same_in_the_second_client_hello() {
     // ClientHello carries the same GREASE encrypted_client_hello as the
     // first, as NSS's does (tls13_MaybeGreaseEch sends greaseEchBuf
     // again).
-    let recorded = recorded();
+    let recorded = recorded("firefox-162-macos");
     let firefox = &recorded.recordings[0];
     let (server, accepted) =
         ech_server(&recorded.private, &firefox.config_list[2..], Some("P-384"));
@@ -832,13 +839,13 @@ fn ech_grease_pads_as_nss_does_at_every_name_length() {
     assert!(lengths.len() >= 4, "{lengths:?}");
 }
 
-/// A record with a port of its own: Firefox 161.0 connected to that port,
-/// with the record's ECH and the same ClientHello as at the origin's port,
-/// with Happy Eyeballs on and off (examples/ech_capture.rs with
-/// ECH_CAPTURE_PORT).
+/// A record with a port of its own: Firefox 161.0 and 162.0.1 connected to
+/// that port, with the record's ECH and the same ClientHello as at the
+/// origin's port, with Happy Eyeballs on and off (examples/ech_capture.rs
+/// with ECH_CAPTURE_PORT).
 #[test]
 fn a_record_with_its_own_port_gets_the_ech_there() {
-    let recorded = recorded();
+    let recorded = recorded("firefox-162-macos");
     let firefox = &recorded.recordings[0];
     let (port, hellos) = hello_catcher();
     // The origin's own port takes connections and never answers. Under

@@ -2944,10 +2944,10 @@ impl Fetcher {
                 // entry of its own: the FallbackTransaction's connection info
                 // has no partition key, the restarted request's has. So the
                 // request never rides it, and makes a connection of its own
-                // (recorded from Firefox 160.0.1 for #436, and from 161.0
-                // without Happy Eyeballs). With it, Firefox 161.0 sent the
-                // request over the attempt's TCP connection, which offered
-                // compress_certificate, with no restart.
+                // (recorded from Firefox 160.0.1 for #436, and from 161.0 and
+                // 162.0.1 without Happy Eyeballs). With it, Firefox 161.0 and
+                // 162.0.1 sent the request over the attempt's TCP connection,
+                // which offered compress_certificate, with no restart.
                 let apart = route.from.is_none() && self.again.records;
                 let mut backup = fallback.as_ref().and_then(|(r, require)| match apart {
                     true => r
@@ -3167,9 +3167,9 @@ impl Fetcher {
     /// connection attempt delay is up
     /// (network.http.happy_eyeballs_connection_attempt_delay, 50 ms, as the
     /// record's fast fallback). Each reset does it again, up to the
-    /// connections Firefox makes for a request (recorded from Firefox
-    /// 161.0: ten QUIC first flights, each with a TCP connection 50 ms
-    /// after it). Break is the request's end over TCP; Continue, its
+    /// connections Firefox makes for a request (recorded from Firefox 161.0
+    /// and 162.0.1: ten QUIC first flights, each with a TCP connection
+    /// 50 ms after it). Break is the request's end over TCP; Continue, its
     /// answer over HTTP/3.
     #[cfg(feature = "http3")]
     #[allow(clippy::too_many_arguments, reason = "send_h3's own, handed on")]

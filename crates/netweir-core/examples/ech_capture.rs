@@ -22,8 +22,8 @@
 //! `https://127.0.0.1:DOH_PORT/dns-query`, `network.trr.allow-rfc1918`
 //! true, `network.trr.confirmationNS` `skip` and `network.trr.useGET`
 //! false (this server answers POST only), and open
-//! `https://origin.test:TCP_PORT/`. Firefox 161 takes no self-signed
-//! certificate as a server's, even one trusted in the profile
+//! `https://origin.test:TCP_PORT/`. Firefox 161 and 162 take no
+//! self-signed certificate as a server's, even one trusted in the profile
 //! (MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT): put one a CA signed in DIR as
 //! `doh-cert.pem`, its PKCS #8 key as `doh-key.der`, and trust the CA in
 //! the profile's certificate database.

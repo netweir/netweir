@@ -10,8 +10,8 @@
 //! is no version to fall back to. Recorded from Firefox 160.0.1 for #436.
 //! Chrome makes one connection either way.
 //!
-//! Firefox 161.0 does the same without Happy Eyeballs. With it, as
-//! Mozilla's happy-eyeballs-release-rollout has it in every release
+//! Firefox 161.0 and 162.0.1 do the same without Happy Eyeballs. With it,
+//! as Mozilla's happy-eyeballs-release-rollout has it in every release
 //! Firefox, the HTTPS records are part of the connection attempt, and
 //! PrepareConnInfoForRetry never runs: a failed connection from a record
 //! is made again only when it was reset or closed, where it went, with
@@ -311,10 +311,11 @@ async fn a_failed_handshake_with_ech_goes_through_the_records_alpns() {
     retried_as_firefox(&made);
 }
 
-/// The same with Happy Eyeballs: Firefox 161.0 made one connection to the
-/// record's own port, with ECH, and stopped at the alert, as a record
-/// with the origin's port does (HappyEyeballsConnectionAttempt resolves
-/// the record, and PrepareConnInfoForRetry never runs).
+/// The same with Happy Eyeballs: Firefox 161.0 and 162.0.1 made one
+/// connection to the record's own port, with ECH, and stopped at the
+/// alert, as a record with the origin's port does
+/// (HappyEyeballsConnectionAttempt resolves the record, and
+/// PrepareConnInfoForRetry never runs).
 #[cfg(feature = "http3")]
 #[tokio::test]
 async fn with_happy_eyeballs_a_record_with_its_own_port_is_not_tried_again() {
@@ -337,9 +338,9 @@ async fn a_record_with_the_origins_port_is_tried_again_after_it_failed() {
     retried_as_firefox(&made);
 }
 
-/// Firefox 161.0 with Happy Eyeballs, a record with ECH and the origin's
-/// port, and a server that fails the handshake with an alert: one
-/// connection, with ECH, and the error.
+/// Firefox 161.0 and 162.0.1 with Happy Eyeballs, a record with ECH and
+/// the origin's port, and a server that fails the handshake with an
+/// alert: one connection, with ECH, and the error.
 #[cfg(feature = "http3")]
 #[tokio::test]
 async fn with_happy_eyeballs_a_record_that_failed_is_not_tried_again() {
@@ -348,8 +349,8 @@ async fn with_happy_eyeballs_a_record_that_failed_is_not_tried_again() {
     assert_eq!(made.len(), 1);
 }
 
-/// The same with a server that resets the handshake: Firefox 161.0 made
-/// ten connections to the record's address, the first with
+/// The same with a server that resets the handshake: Firefox 161.0 and
+/// 162.0.1 made ten connections to the record's address, the first with
 /// compress_certificate, the rest without it, all with ECH
 /// (nsHttpTransaction::Restart).
 #[cfg(feature = "http3")]
@@ -377,10 +378,10 @@ async fn a_failed_fast_fallback_goes_on_over_tcp_as_firefox_does() {
     retried_as_firefox(&made);
 }
 
-/// With Happy Eyeballs, Firefox 161.0's fast fallback came 49 ms after
-/// QUIC as before, and its failure was the request's: one connection
-/// after an alert. After a reset, ten, the first with
-/// compress_certificate and the rest without.
+/// With Happy Eyeballs, the fast fallback of Firefox 161.0 and 162.0.1
+/// came 49 to 52 ms after QUIC as before, and its failure was the
+/// request's: one connection after an alert. After a reset, ten, the
+/// first with compress_certificate and the rest without.
 #[cfg(feature = "http3")]
 #[tokio::test]
 async fn with_happy_eyeballs_a_failed_fast_fallback_is_the_requests_failure() {
@@ -389,9 +390,9 @@ async fn with_happy_eyeballs_a_failed_fast_fallback_is_the_requests_failure() {
     assert_eq!(quic.len(), 1, "{quic:?}");
     let (made, quic, took) = after_fast_fallback(firefox(true), Then::Reset, 10).await;
     retried_as_firefox(&made);
-    // Firefox 161.0 restarted the attempt after each reset: a QUIC
-    // connection of its own each time, its first flight and no more, and
-    // the TCP one 50 ms after it.
+    // Firefox 161.0 and 162.0.1 restarted the attempt after each reset:
+    // a QUIC connection of its own each time, its first flight and no
+    // more, and the TCP one 50 ms after it.
     assert_eq!(quic.len(), 10, "{quic:?}");
     assert!(quic.iter().all(|&n| n == quic[0]), "{quic:?}");
     assert!(took >= Duration::from_millis(9 * 45), "{took:?}");
