@@ -1,9 +1,9 @@
 name: coverage
 
-# How much of the code the tests run: the Rust crates, measured across
-# both suites (cargo's tests and the Python tests driving the extension),
-# on Chrome and again on Firefox, with the http3 feature's tests, and the
-# Python package. On each push to main, and on a pull request
+# How much of the code the tests run, by line and by branch: the Rust
+# crates, measured across both suites (cargo's tests and the Python tests
+# driving the extension), on Chrome and again on Firefox, with the http3
+# feature's tests, and the Python package. On each push to main, and on a pull request
 # that changes this file, so a change to it is tried before it lands.
 on:
   push:
@@ -31,7 +31,8 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: stable
+          # Branch coverage needs nightly, so the whole run uses it.
+          toolchain: nightly
           components: llvm-tools-preview
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
@@ -63,7 +64,7 @@ jobs:
         run: |
           # Every build below, the extension's included, writes profiles
           # that cargo llvm-cov reads back.
-          eval "$(cargo llvm-cov show-env --export-prefix)"
+          eval "$(cargo llvm-cov show-env --branch --export-prefix)"
           cargo llvm-cov clean --workspace
           uv run maturin develop --uv
           uv run netweir install chrome
@@ -85,8 +86,8 @@ jobs:
             || echo "::warning::Firefox suites failed under coverage; ci.yml's firefox job is the one that counts"
           NETWEIR_TEST_ENGINE=firefox NETWEIR_REQUIRE_FIREFOX=1 uv run coverage run -m pytest -q tests/test_browser.py tests/test_crawl_browser.py \
             || echo "::warning::Firefox Python tests failed under coverage; ci.yml's firefox job is the one that counts"
-          cargo llvm-cov report --summary-only | tee rust.txt
-          cargo llvm-cov report --lcov --output-path rust.lcov
+          cargo llvm-cov report --branch --summary-only | tee rust.txt
+          cargo llvm-cov report --branch --lcov --output-path rust.lcov
           uv run coverage combine
           uv run coverage report | tee python.txt
           uv run coverage xml -o python.xml

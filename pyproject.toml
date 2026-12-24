@@ -97,6 +97,7 @@ environments = ["python_full_version >= '3.11.5'"]
 
 [tool.coverage.run]
 source = ["netweir"]
+branch = true
 # The Scrapy handler's tests run each crawl in a process of their own;
 # this measures those too (they're combined with `coverage combine`).
 patch = ["subprocess"]
