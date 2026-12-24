@@ -81,14 +81,19 @@ comes with tests and, if you can use it from Python, a line in
 
 Two builds of the same commit give the same wheel, byte for byte, once
 their timestamps are pinned to the commit's, as the release workflow
-does:
+does. Releases build with the `http3` feature, so NSS comes first
+(`scripts/nss.sh`, with the two values it prints):
 
 ```
-SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) uv run maturin build --release
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) NSS_DIR=... NSS_PREBUILT=1 \
+  uv run maturin build --release --features http3
 ```
 
 Build on the same platform and Rust toolchain as the release you're
-checking.
+checking, and from a checkout at the same path: BoringSSL's C code
+records where its source files were, so a build from another folder
+differs in those strings. The `reproducible` workflow builds the Linux
+x86-64 wheels twice every week and fails if they differ.
 
 ## The one hard rule: write it yourself
 
