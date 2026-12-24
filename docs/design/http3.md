@@ -145,9 +145,10 @@ loop driving neqo, which is Netweir's and not Firefox's socket thread.
 ## When a request goes over HTTP/3
 
 Only a profile with an `[http3]` section moves to HTTP/3: today that's
-`firefox-162-linux`, `firefox-162-macos`, `firefox-161-macos`,
-`firefox-160-macos`, `chrome-159-linux`, `chrome-159-macos`,
-`chrome-158-macos`, `chrome-157-macos` and `safari-27-macos`. The Linux
+`firefox-162-linux`, `firefox-162-windows`, `firefox-162-macos`,
+`firefox-161-macos`, `firefox-160-macos`, `chrome-159-linux`,
+`chrome-159-windows`, `chrome-159-macos`, `chrome-158-macos`,
+`chrome-157-macos` and `safari-27-macos`. The Linux and Windows
 ones were recorded doing what the macOS ones of the same version do,
 first flights and settings included. `firefox-161-macos` and
 `firefox-160-macos` run the same neqo as 162, the one Netweir builds, as
@@ -517,6 +518,11 @@ handshake is done: QUICHE marks it for retransmission on the spot
 (QuicSession::OnZeroRttRejected,
 QuicSentPacketManager::MarkZeroRttPacketsForRetransmission), and
 netweir/quiche does the same where quiche waited for loss detection.
+It also goes on with the handshake in the same call once BoringSSL has
+told of the rejection (TlsClientHandshaker::HandleZeroRttReject calls
+AdvanceHandshake again): quiche waited for another packet, and when the
+server's whole flight came in one datagram there was none, so the
+resend waited for the probe timeout all the same.
 `profiles/chrome-157-macos.h3-0rtt.capture.json` recorded Chrome for
 Testing 157.0.8103.79 on `/zero-rtt`, forced onto QUIC, through a relay
 that held each datagram back 50 ms (on localhost a resumed handshake is

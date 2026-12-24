@@ -19,7 +19,7 @@ data-encoding = "2"
 encoding_rs = "0.8"
 flate2 = "1"
 http = "1"
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha1 = "0.11"
@@ -56,7 +56,7 @@ quinn-udp = { version = "0.6", default-features = false, features = ["log", "fas
 # Chrome's and Safari's transport parameters, Initial packets, HTTP/3
 # SETTINGS and QPACK decoding added (branch safari-27, on chrome-157; see
 # its README).
-quiche = { git = "https://github.com/netweir/quiche", rev = "d6baf79e04798338c09cc252e537ee4faa065b15", features = ["custom-client-dcid"], optional = true }
+quiche = { git = "https://github.com/netweir/quiche", rev = "0c415b46c1a695bcb2960a0c4f78f9fc695869cb", features = ["custom-client-dcid"], optional = true }
 # The roots each profile's connections trust: the Chrome Root Store for
 # Chrome's and Safari's (wreq's own default), and Mozilla's for Firefox's,
 # from CCADB. 1.0.11 holds the 118 server-auth trust anchors of NSS 3.133;
