@@ -112,6 +112,32 @@ async fn content_is_the_page_after_its_scripts_ran() {
 }
 
 #[tokio::test]
+async fn content_within_measures_the_page_where_its_scripts_cant_lie() {
+    let Some(browser) = browser().await else {
+        return;
+    };
+    // The page makes outerHTML short in its own world; Netweir's world
+    // still sees the whole document.
+    let big = format!(
+        "<!DOCTYPE html><body><script>Object.defineProperty(Element.prototype, 'outerHTML', {{ get() {{ return '<p>'; }} }})</script>{}</body>",
+        "<p>word</p>".repeat(1000)
+    );
+    let server = serve(vec![("/", html(&big))]);
+    let page = browser.new_page().await.unwrap();
+    page.goto(&server.url, WaitUntil::Load, None).await.unwrap();
+    let lie = page
+        .evaluate("document.documentElement.outerHTML")
+        .await
+        .unwrap();
+    assert_eq!(lie, "<p>", "the page's own world reads the short one");
+    assert_eq!(page.content_within(1000).await.unwrap(), None);
+    let whole = page.content_within(1_000_000).await.unwrap().unwrap();
+    assert!(whole.len() > 10_000, "{}", whole.len());
+    assert_eq!(whole, page.content().await.unwrap());
+    browser.close().await.unwrap();
+}
+
+#[tokio::test]
 async fn evaluate_runs_in_the_page_and_its_helpers_stay_hidden() {
     let Some(browser) = browser().await else {
         return;

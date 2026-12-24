@@ -354,6 +354,31 @@ impl Frame {
         Ok(html.as_str().unwrap_or_default().to_string())
     }
 
+    /// The document, as [`content`](Self::content) has it, if it's at
+    /// most `max` characters long (UTF-16 code units, as the browser counts
+    /// them); `None` if it's longer, and then the page never crosses to
+    /// Netweir. It's serialised and measured in Netweir's own world (CDP's
+    /// isolated world, BiDi's sandbox), where the page's scripts can't
+    /// change what `outerHTML` gives back.
+    pub async fn content_within(&self, max: usize) -> Result<Option<String>> {
+        if self.page.is_firefox() {
+            let body = format!(
+                "const html = (() => {{ {CONTENT} }})(); return html.length > {max} ? null : html;"
+            );
+            let html = crate::page::bidi::remote(&self.page, &self.id, &body, true, true)
+                .await
+                .map_err(|e| self.gone_if_lost(e))?;
+            return Ok((html.get("type").and_then(Value::as_str) == Some("string"))
+                .then(|| str_of(&html, "value")));
+        }
+        let html = self
+            .helper(&format!(
+                "(() => {{ const html = __netweir.content(); return html.length > {max} ? null : html; }})()"
+            ))
+            .await?;
+        Ok(html.as_str().map(str::to_string))
+    }
+
     pub async fn title(&self) -> Result<String> {
         Ok(self
             .helper("document.title")

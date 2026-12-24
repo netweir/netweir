@@ -58,9 +58,9 @@ own in its repository.
 **Response size.** A crawl reads at most 64 MiB of a response, counted
 after decompression, so a small compressed answer that unpacks to
 gigabytes is stopped too (`max_response_size`). The MCP server reads 64
-MiB at most too. With `browser=true` the limit is on what reaches the
-agent: Chrome's whole page comes into Netweir before it's measured. A
-one-off `netweir.get()` has no cap
+MiB at most too; with `browser=true` the browser measures the page, in
+Netweir's own world (`page.content(max_length=...)`), and a page too big
+never leaves it. A one-off `netweir.get()` has no cap
 unless you pass `max_size`.
 
 ## The network
@@ -196,9 +196,11 @@ one-second delay, and backs off as a site slows down, up to a minute.
 - A header the caller set, other than `Authorization`, `Cookie` and
   `Proxy-Authorization`, follows redirects to other origins.
 - Messages from Chrome and Firefox have no size limit as Netweir reads
-  them, so a page that grows its document without end can use Netweir's
-  memory as well as the browser's. Measuring the page first wouldn't
-  help: that runs in the page's own JavaScript, where a page can
-  redefine what it reads.
+  them: `page.content()` without `max_length`, and what `evaluate()`
+  returns, come over whole, so a page that grows without end can use
+  Netweir's memory as well as the browser's. `content(max_length=...)`
+  measures the page in Netweir's own world first (CDP's isolated world,
+  BiDi's sandbox), where the page's scripts can't redefine what it
+  reads.
 - Checkpoints and shared queues keep a request's Basic-auth password,
   protected by file permissions only (#183).

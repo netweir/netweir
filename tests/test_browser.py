@@ -283,6 +283,17 @@ async def test_a_rendered_page_reads_back_as_a_node(browser, base):
     assert "<li>cake</li>" in await page.content()
 
 
+async def test_content_with_max_length_is_none_past_it(browser, base):
+    # Measured in the browser: a page longer than the limit never reaches Python.
+    async with await browser.new_page() as page:
+        await page.goto(base + "/")
+        whole = await page.content()
+        assert await page.content(max_length=len(whole)) == whole
+        assert await page.content(max_length=len(whole) - 1) is None
+        frames = await page.frames()
+        assert await frames[0].content(max_length=10) is None
+
+
 async def test_actions_wait_and_evaluate_returns_python_values(browser, base):
     async with await browser.new_page() as page:
         await page.goto(base + "/")

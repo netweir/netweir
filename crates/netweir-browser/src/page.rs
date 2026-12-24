@@ -1727,6 +1727,11 @@ impl Page {
         self.main_frame().content().await
     }
 
+    /// See [`Frame::content_within`].
+    pub async fn content_within(&self, max: usize) -> Result<Option<String>> {
+        self.main_frame().content_within(max).await
+    }
+
     pub async fn title(&self) -> Result<String> {
         self.main_frame().title().await
     }

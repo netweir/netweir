@@ -285,6 +285,10 @@ up to twice, as a reload would, and raises only if that fails too.
 
 `page.url` is where the page is now, `await page.title()` its title and
 `await page.content()` its HTML as Chrome currently has it.
+`await page.content(max_length=n)` gives `None` instead when the HTML is
+longer than `n` characters. The browser measures it, in Netweir's own
+world, so a page too big never crosses to Python, and the page's scripts
+can't make it look shorter.
 
 When an action loads another page, `await page.wait_for_navigation()` waits
 for it and returns its response. It waits for a navigation that starts

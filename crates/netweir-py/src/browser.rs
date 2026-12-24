@@ -924,10 +924,22 @@ impl BrowserPage {
         })
     }
 
-    /// The HTML as Chrome now has it.
-    fn content<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+    /// The HTML as Chrome now has it. With `max_length`, `None` when it's
+    /// longer than that many characters, measured in the browser before
+    /// anything crosses to Python.
+    #[pyo3(signature = (max_length=None))]
+    fn content<'py>(
+        &self,
+        py: Python<'py>,
+        max_length: Option<usize>,
+    ) -> PyResult<Bound<'py, PyAny>> {
         let page = self.inner.clone();
-        crate::aio::future_into_py(py, async move { page.content().await.map_err(raise) })
+        crate::aio::future_into_py(py, async move {
+            match max_length {
+                None => page.content().await.map(Some).map_err(raise),
+                Some(max) => page.content_within(max).await.map_err(raise),
+            }
+        })
     }
 
     /// The page as it is now, parsed into a netweir Node.
@@ -1617,9 +1629,19 @@ impl BrowserFrame {
         self.inner.url()
     }
 
-    fn content<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+    #[pyo3(signature = (max_length=None))]
+    fn content<'py>(
+        &self,
+        py: Python<'py>,
+        max_length: Option<usize>,
+    ) -> PyResult<Bound<'py, PyAny>> {
         let frame = self.inner.clone();
-        crate::aio::future_into_py(py, async move { frame.content().await.map_err(raise) })
+        crate::aio::future_into_py(py, async move {
+            match max_length {
+                None => frame.content().await.map(Some).map_err(raise),
+                Some(max) => frame.content_within(max).await.map_err(raise),
+            }
+        })
     }
 
     fn parse<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {

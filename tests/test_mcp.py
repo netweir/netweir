@@ -186,8 +186,9 @@ class FakeTab:
             status=200, headers=[("Content-Type", "text/html; charset=iso-8859-1")]
         )
 
-    async def content(self):
-        return self.html
+    async def content(self, max_length=None):
+        self.asked = max_length
+        return None if max_length is not None and len(self.html) > max_length else self.html
 
     async def close(self):
         pass
@@ -224,6 +225,32 @@ def test_the_browser_is_the_engine_asked_for(monkeypatch):
     assert asked == ["firefox"]
     with pytest.raises(ValueError, match='engine must be "chrome" or "firefox"'):
         _mcp.server(engine="safari")
+
+
+def test_a_chrome_page_over_the_limit_is_measured_in_the_browser(monkeypatch):
+    # The browser measures it, so a page too big never reaches the server.
+    tabs = []
+
+    class Big(FakeChrome):
+        async def new_page(self):
+            tabs.append(FakeTab("<html><body>" + "<p>word</p>" * 2000 + "</body></html>"))
+            return tabs[-1]
+
+    async def browser(**kwargs):
+        return Big(dies=False)
+
+    monkeypatch.setattr(netweir, "browser", browser)
+    monkeypatch.setattr(_mcp, "MAX_PAGE", 1000)
+    monkeypatch.setattr(FakeChrome, "started", 0)
+
+    async def go():
+        async with Client(_mcp.server()) as client:
+            return await client.call_tool("read_page", {"url": "https://e.com/", "browser": True})
+
+    result = asyncio.run(go())
+    assert result.is_error
+    assert "larger than 1000 bytes" in result.content[0].text
+    assert tabs[0].asked == 1000
 
 
 def test_chrome_pages_read_as_utf8_and_a_dead_chrome_is_replaced(monkeypatch):

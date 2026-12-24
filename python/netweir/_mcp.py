@@ -97,8 +97,12 @@ def server(
             raise
         try:
             response = await tab.goto(url)
-            content = (await tab.content()).encode()
-            if len(content) > MAX_PAGE:
+            # Measured in the browser, in Netweir's own world, so a page too
+            # big never reaches this process; then in bytes, which can run
+            # past characters.
+            html = await tab.content(max_length=MAX_PAGE)
+            content = None if html is None else html.encode()
+            if content is None or len(content) > MAX_PAGE:
                 raise ToolError(f"{url} is larger than {MAX_PAGE} bytes")
             headers = _utf8(response.headers)
             return netweir.Page(_response(tab.url, response.status, "browser", headers, content))
