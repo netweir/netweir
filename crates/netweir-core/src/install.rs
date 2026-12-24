@@ -91,6 +91,7 @@ pub async fn install_chrome(
             )
         })?
         .to_string();
+    trusted_download(index, &url)?;
 
     let dir = home.join("chrome").join(&version);
     let executable = dir.join(cft_executable(platform, headless_shell));
@@ -323,6 +324,21 @@ const ATTEMPTS: u32 = 4;
 /// closed early, broke or timed out, or a 429 or 5xx answer, which a
 /// mirror or CDN gives now and then. Waits 1, 2 and then 4 s between tries. Any other
 /// failure, or the last one, is the error.
+/// Where Google's own index may send the download: Chrome for Testing's
+/// builds are on storage.googleapis.com, over HTTPS. Firefox's archive is
+/// checked by SHA-256, but Chrome for Testing publishes no sums, so a
+/// changed index could otherwise name any host. An index of the caller's
+/// own, a mirror or a test server, names whatever it likes.
+fn trusted_download(index: &str, url: &str) -> Result<(), String> {
+    const HOST: &str = "https://storage.googleapis.com/";
+    if index == CHROME_FOR_TESTING && !url.starts_with(HOST) {
+        return Err(format!(
+            "{index} names {url} for the download, not one under {HOST}"
+        ));
+    }
+    Ok(())
+}
+
 async fn download(fetcher: &Fetcher, url: &str) -> Result<Response, String> {
     download_waiting(fetcher, url, Duration::from_secs(1)).await
 }
@@ -520,5 +536,27 @@ mod download_tests {
             .unwrap_err();
         assert!(err.ends_with("HTTP 503"), "{err}");
         assert_eq!(count.load(Ordering::SeqCst), super::ATTEMPTS as usize);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CHROME_FOR_TESTING, trusted_download};
+
+    #[test]
+    fn googles_index_may_send_the_download_only_to_its_storage() {
+        let ok = "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.113/mac-arm64/chrome-mac-arm64.zip";
+        assert!(trusted_download(CHROME_FOR_TESTING, ok).is_ok());
+        for url in [
+            "https://storage.googleapis.com.evil.test/chrome.zip",
+            "http://storage.googleapis.com/chrome-for-testing-public/x.zip",
+            "https://example.com/chrome.zip",
+        ] {
+            assert!(trusted_download(CHROME_FOR_TESTING, url).is_err(), "{url}");
+        }
+        // An index of the caller's own names its own host.
+        assert!(
+            trusted_download("http://127.0.0.1:9/index.json", "http://127.0.0.1:9/c.zip").is_ok()
+        );
     }
 }

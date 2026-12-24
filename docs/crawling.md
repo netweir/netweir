@@ -1454,6 +1454,10 @@ always have. Prometheus sees that as a restart, and `rate()` copes.
 | `netweir.export.csv(path, fields=None)` | `.csv` | columns are `fields`, or the first item's keys; others are left out with one warning |
 | `netweir.export.parquet(path)` | `.parquet` | column types from the first 1,000 items; values that don't fit are stored as null, with a warning |
 
+A spreadsheet runs a CSV cell that starts with `=`, `+`, `-` or `@` as a
+formula, and values go into the file as the page had them: open a CSV of
+pages you don't trust as text, or clean those cells first.
+
 Dates become ISO 8601 strings, `Decimal`s and integers too big for 64 bits
 become strings, and NaN becomes null. Each run writes the file afresh,
 except a run that [resumes from a checkpoint](self-healing.md#checkpoints),

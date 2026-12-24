@@ -494,13 +494,15 @@ impl Prepared {
         let cant = |e: io::Error| format!("can't write {}: {e}", self.path.display());
         let mut file = match self.file {
             Some(file) => file,
-            None => std::fs::OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .open(&self.path)
-                .map_err(cant)?,
+            None => {
+                let mut options = std::fs::OpenOptions::new();
+                options.read(true).write(true).create(true).truncate(true);
+                // Owner-readable only, as checkpoints are: an archive holds
+                // the crawl's cookies and the forms it sent.
+                #[cfg(unix)]
+                std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+                options.open(&self.path).map_err(cant)?
+            }
         };
         file.set_len(self.kept).map_err(cant)?;
         file.seek(SeekFrom::Start(self.kept)).map_err(cant)?;
@@ -1339,6 +1341,22 @@ mod tests {
         // A whole head with no entry yet is kept as it is.
         let (prepared, any) = Har::prepare(&path, true).unwrap();
         assert_eq!((prepared.kept, any), (whole.len() as u64, false));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_new_archive_is_readable_by_its_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp_dir("mode");
+        let (warc, har) = (dir.join("a.warc"), dir.join("a.har"));
+        let archive = Archive::new(Some(&warc), Some(&har), false).unwrap();
+        archive.start().unwrap();
+        archive.close().unwrap();
+        for path in [&warc, &har] {
+            let mode = std::fs::metadata(path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "{}", path.display());
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

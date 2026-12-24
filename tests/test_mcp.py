@@ -27,7 +27,11 @@ of brushed steel, with a linen shade and a dimmer on the cord.</p>
 use polish on it, as polish clouds the brushed finish over time.</p></main>
 <footer>Lumo Ltd</footer></body></html>"""
 
-PAGES = {"/arc": PRODUCT, "/empty": "<html><body><p>Hello.</p></body></html>"}
+PAGES = {
+    "/arc": PRODUCT,
+    "/empty": "<html><body><p>Hello.</p></body></html>",
+    "/big": "<html><body>" + "<p>word</p>" * 2000 + "</body></html>",
+}
 FILES = {"/manual.pdf": ("application/pdf", b"%PDF-1.4 binary")}
 
 
@@ -127,6 +131,14 @@ def test_a_page_that_isnt_there_is_a_tool_error(base):
     assert result.is_error
     assert "404" in result.content[0].text
     assert call("select", url=f"{base}/arc", css="p[").is_error
+
+
+def test_a_page_over_the_limit_is_a_tool_error(base, monkeypatch):
+    # A site can answer without end; the server lives as long as the agent.
+    monkeypatch.setattr(_mcp, "MAX_PAGE", 1000)
+    result = call("read_page", url=f"{base}/big")
+    assert result.is_error
+    assert ok("read_page", url=f"{base}/empty")["markdown"]
 
 
 def test_without_the_sdk_it_says_what_to_install(monkeypatch):

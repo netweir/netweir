@@ -228,6 +228,50 @@ async fn a_login_left_behind_by_a_redirect_stays_behind_when_it_comes_back() {
     assert_eq!(authorization(&seen[2]), None, "came back with it");
 }
 
+/// A Cookie or Proxy-Authorization the caller set stays with the origin
+/// asked for, as Authorization does: a redirect elsewhere doesn't carry a
+/// session or a proxy's password to another site.
+#[tokio::test]
+async fn the_callers_cookie_and_proxy_login_stay_behind_a_redirect_elsewhere() {
+    let mut server = Server::start().await.unwrap();
+    let port = server.port;
+    let mine = [
+        ("Cookie".to_string(), "session=m1ne".to_string()),
+        (
+            "Proxy-Authorization".to_string(),
+            "Basic cHJveHk6cHc=".to_string(),
+        ),
+    ];
+    let has = |c: &Capture, name: &str, value: &str| {
+        c.headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case(name) && v.contains(value))
+    };
+    // Same origin: both go on.
+    let url = format!("https://localhost:{port}/redirect?to=/after");
+    fetcher()
+        .send(&url, &Outgoing::navigate(), &mine)
+        .await
+        .unwrap();
+    for c in captures(&mut server, 2).await {
+        assert!(has(&c, "cookie", "session=m1ne"), "{}", c.path);
+        assert!(has(&c, "proxy-authorization", "cHJveHk6cHc="), "{}", c.path);
+    }
+    // Another origin: neither does.
+    let url = format!("https://localhost:{port}/redirect?to=https://127.0.0.1:{port}/after");
+    fetcher()
+        .send(&url, &Outgoing::navigate(), &mine)
+        .await
+        .unwrap();
+    let seen = captures(&mut server, 2).await;
+    assert!(has(&seen[0], "cookie", "session=m1ne"));
+    assert!(!has(&seen[1], "cookie", "session=m1ne"), "cookie leaked");
+    assert!(
+        !has(&seen[1], "proxy-authorization", "cHJveHk6cHc="),
+        "proxy login leaked"
+    );
+}
+
 /// A login written into a redirect's Location: a browser uses one only to
 /// answer a 401's challenge, which Netweir doesn't, so it isn't sent, and
 /// it's taken out of the URL the request goes on to.

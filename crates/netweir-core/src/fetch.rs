@@ -247,8 +247,10 @@ impl Record {
             started: self.started,
             url: current.to_string(),
             method: outgoing.method.clone(),
-            // Logins stay out of an archive, which gets shared: the
-            // proxy's, never sent to the site, and the site's own.
+            // The proxy's login, never sent to the site, and the site's
+            // own Authorization stay out of an archive. Its cookies and
+            // the bodies of the forms sent go in, as docs/design/archive.md
+            // says, so the file is the owner's alone.
             request_headers: std::mem::take(
                 &mut *self.sent.lock().unwrap_or_else(|e| e.into_inner()),
             )
@@ -1158,7 +1160,11 @@ impl Outgoing {
     /// The caller's headers for this hop, without what a
     /// browser drops on the way there: the body's Content-Type once a
     /// redirect has dropped the body, and Authorization once one has
-    /// crossed to another origin, wherever the next ones lead.
+    /// crossed to another origin, wherever the next ones lead. A Cookie or
+    /// Proxy-Authorization the caller set goes the same way, as curl drops
+    /// them: a page can't set either in a browser, so nothing says where
+    /// they belong but the origin first asked for. The cookie jar's own
+    /// cookies still go wherever their domains match.
     pub(crate) fn callers_headers(&self, headers: &[(String, String)]) -> Vec<(String, String)> {
         if self.started.is_none() {
             return headers.to_vec();
@@ -1167,7 +1173,10 @@ impl Outgoing {
             .iter()
             .filter(|(k, _)| {
                 !(self.body.is_none() && k.eq_ignore_ascii_case("content-type"))
-                    && !(self.left && k.eq_ignore_ascii_case("authorization"))
+                    && !(self.left
+                        && ["authorization", "cookie", "proxy-authorization"]
+                            .iter()
+                            .any(|name| k.eq_ignore_ascii_case(name)))
             })
             .cloned()
             .collect()
