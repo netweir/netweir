@@ -198,6 +198,7 @@ one-second delay, and backs off as a site slows down, up to a minute.
 - Messages from Chrome and Firefox have no size limit as Netweir reads
   them, so a page that grows its document without end can use Netweir's
   memory as well as the browser's. Measuring the page first wouldn't
-  help: that runs in the page's own JavaScript, where a page can redefine what it reads.
+  help: that runs in the page's own JavaScript, where a page can
+  redefine what it reads.
 - Checkpoints and shared queues keep a request's Basic-auth password,
   protected by file permissions only (#183).
