@@ -95,6 +95,12 @@ default-groups = ["dev", "mcp"]
 # this bs4 (from the bench group and markdownify) keeps 2.10 below it.
 environments = ["python_full_version >= '3.11.5'"]
 
+[tool.coverage.run]
+source = ["netweir"]
+# The Scrapy handler's tests run each crawl in a process of their own;
+# this measures those too (they're combined with `coverage combine`).
+patch = ["subprocess"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

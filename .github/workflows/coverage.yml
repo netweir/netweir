@@ -56,6 +56,10 @@ jobs:
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends redis-server
       - name: Run both suites on instrumented builds
+        env:
+          # One place for every Python process's data, the Scrapy tests'
+          # own processes included, which start in a folder of their own.
+          COVERAGE_FILE: ${{ github.workspace }}/.coverage
         run: |
           # Every build below, the extension's included, writes profiles
           # that cargo llvm-cov reads back.
@@ -69,7 +73,7 @@ jobs:
               await (await netweir.browser(timeout=120)).close()
           asyncio.run(start())'
           cargo test --workspace --exclude netweir-py
-          uv run coverage run --source=netweir -m pytest -q
+          uv run coverage run -m pytest -q
           # The http3 job's tests. Some compare timings, which an
           # instrumented debug build can miss: a failure is a warning here,
           # where ci.yml holds them to it, so the report still comes out.
@@ -79,10 +83,11 @@ jobs:
           uv run netweir install firefox
           NETWEIR_TEST_ENGINE=firefox NETWEIR_REQUIRE_FIREFOX=1 cargo test --no-fail-fast -p netweir-browser --test actions --test page --test events --test steps --test network --test storage \
             || echo "::warning::Firefox suites failed under coverage; ci.yml's firefox job is the one that counts"
-          NETWEIR_TEST_ENGINE=firefox NETWEIR_REQUIRE_FIREFOX=1 uv run coverage run --append --source=netweir -m pytest -q tests/test_browser.py tests/test_crawl_browser.py \
+          NETWEIR_TEST_ENGINE=firefox NETWEIR_REQUIRE_FIREFOX=1 uv run coverage run -m pytest -q tests/test_browser.py tests/test_crawl_browser.py \
             || echo "::warning::Firefox Python tests failed under coverage; ci.yml's firefox job is the one that counts"
           cargo llvm-cov report --summary-only | tee rust.txt
           cargo llvm-cov report --lcov --output-path rust.lcov
+          uv run coverage combine
           uv run coverage report | tee python.txt
           uv run coverage xml -o python.xml
       - name: Summary
