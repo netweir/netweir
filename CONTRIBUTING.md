@@ -122,6 +122,32 @@ The body, wrapped at 72 columns, says what was wrong and what changed.
 Keep a pull request to one change. The template will ask what it fixes and
 how you tested it.
 
+## How review works
+
+Every pull request is read in full before it merges, the maintainers' own
+included, and it needs an approving review from the maintainer who didn't
+write it ([GOVERNANCE.md](GOVERNANCE.md)). A reviewer checks, in this
+order:
+
+1. **It's right.** It does what the browser it copies does, from a
+   recording or the browser's source, and a test shows it: one that fails
+   without the change.
+2. **It doesn't give Netweir away.** Nothing new a site could tell apart
+   from the profile's browser: headers, TLS, HTTP/2 and HTTP/3 stay as
+   recorded, and the fingerprint tests still pass against every recording.
+3. **It's safe.** No new `unsafe` outside the crates that already allow
+   it, nothing that writes secrets such as proxy logins where others can
+   read them, and nothing a hostile page can make crash or stall. Anything
+   like that is a security question (see [SECURITY.md](SECURITY.md)).
+4. **It's documented.** The docs for anything users can see change in the
+   same pull request, and the README if a claim there changes.
+5. **It's tidy.** CI is green: formatting, clippy, cargo-deny and the tests
+   on Linux, macOS and Windows.
+
+A pull request merges once all of that holds and every review thread is
+resolved. If a contributor and reviewer disagree, the reasoning goes in the
+thread and the maintainers decide, as GOVERNANCE.md describes.
+
 ## The contributor licence agreement
 
 Netweir is AGPL-3.0, and it's also offered under a commercial licence to

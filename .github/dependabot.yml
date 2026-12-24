@@ -34,6 +34,16 @@ updates:
     groups:
       python:
         update-types: [minor, patch]
+    ignore:
+      # The crawl group's competitors stay at the versions the published
+      # crawl table measured (bench/results/*/crawl.json), so a rerun
+      # installs the same ones; they move with the next comparison run.
+      - dependency-name: scrapy
+      - dependency-name: scrapling
+      - dependency-name: httpx
+      - dependency-name: selectolax
+      - dependency-name: crawlee
+      - dependency-name: crawl4ai
   - package-ecosystem: github-actions
     directory: /
     schedule:
