@@ -13,13 +13,13 @@ Netweir is licensed under the GNU Affero General Public License, version 3,
 and is also offered under a commercial licence to companies that can't use
 AGPL code. That's why contributors agree to the [CLA](CLA.md) once, before
 their first pull request is merged. You keep the copyright in your work; the
-CLA gives the maintainer the licence needed to offer it both ways.
+CLA gives James Conway the licence needed to offer it both ways.
 
 ## How changes get in
 
-Every change, including the maintainer's own, goes through a pull request
-that passes CI on Linux, macOS and Windows. Nothing is pushed straight to
-`main`. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks and what a pull
+Every change, including the maintainers' own, goes through a pull request
+that passes CI on Linux, macOS and Windows and has an approving review from
+the maintainer who didn't write it. Nothing is pushed straight to `main`. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks and what a pull
 request needs.
 
 ## Maintainers
@@ -33,3 +33,12 @@ The list of maintainers lives in this file:
 
 - James Conway ([@jamesconwaydev](https://github.com/jamesconwaydev),
   james@netweir.com)
+- foothillsdigital ([@foothillsdigital](https://github.com/foothillsdigital)),
+  since December 2026
+
+Both are admins of the repository, so either one can change its settings,
+rulesets and access, and keep Netweir going if the other can't. Their
+public signing keys are in
+[`.github/allowed_signers`](.github/allowed_signers), and the release
+workflow refuses a tag that isn't signed by one of them. Only repository
+admins can create `v*` tags.
