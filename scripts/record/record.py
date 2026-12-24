@@ -9,6 +9,11 @@ image, image1, auth, auth1, authh3, h3, zrtt, zrttq, qpack, qpacku,
 qpack1m; a trailing 1 is HTTP/1.1. Each run is a fresh profile. Then
 trim.py writes the profile's files from what this wrote.
 
+RUNS is 1 unless given. Record h3 with 5 and zrtt with 3, as every
+profile's were: netweir-fingerprint's tests/recordings.rs wants at least
+10 HTTP/3 connections in a profile's h3 recording, and the 0-RTT tests
+and docs/design/http3.md go by three runs that each resumed.
+
 Build the server first (cargo build -p netweir-fingerprint --bin capture).
 The browsers and drivers are found from these, with the default:
 
