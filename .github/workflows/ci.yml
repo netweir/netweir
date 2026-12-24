@@ -175,6 +175,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
+          components: clippy
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
@@ -223,6 +224,10 @@ jobs:
       # run instead loses it.
       # A display on Linux, for the headed Firefox the stealth test
       # compares; the other systems' runners have one.
+      # The lint job runs clippy on Linux only, so code behind cfg(windows)
+      # went unlinted: one Windows leg lints it too.
+      - if: runner.os == 'Windows' && matrix.python == '3.14'
+        run: cargo clippy --workspace --exclude netweir-py --all-targets -- -D warnings
       - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}cargo test --workspace --exclude netweir-py
         timeout-minutes: 30
         env:
@@ -388,8 +393,8 @@ jobs:
       - name: NSS
         shell: bash
         run: scripts/nss.sh ${{ matrix.target }}
-      - if: matrix.target == 'x86_64-unknown-linux-gnu'
-        run: cargo clippy -p netweir-core --features http3 --all-targets -- -D warnings
+      - if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'x86_64-pc-windows-msvc'
+        run: cargo clippy -p netweir-core --features http3 --target ${{ matrix.target }} --all-targets -- -D warnings
       - run: cargo test ${{ matrix.release }} -p netweir-core --features http3 --target ${{ matrix.target }} --lib --test http3 --test http3_chrome --test http3_safari --test http3_ech --test ech_tcp --test fingerprint --test tls_retry
 
   # Chrome's suites of actions, pages, events and steps again, on Firefox,
