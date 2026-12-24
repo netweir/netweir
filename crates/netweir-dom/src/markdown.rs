@@ -488,13 +488,14 @@ impl Writer<'_> {
             if i > 0 {
                 self.gap();
             }
+            let word = visible(word);
             if let Some(first) = word.chars().next() {
                 self.open();
                 self.settle(first);
                 if md {
-                    escape(word, &mut self.line);
+                    escape(&word, &mut self.line);
                 } else {
-                    self.line.push_str(word);
+                    self.line.push_str(&word);
                 }
             }
         }
@@ -835,7 +836,7 @@ impl Writer<'_> {
         let mut body = String::new();
         for d in n.descendants() {
             match d.kind() {
-                NodeKind::Text => body.push_str(d.data().unwrap_or_default()),
+                NodeKind::Text => body.push_str(&visible(d.data().unwrap_or_default())),
                 NodeKind::Element if d.tag() == Some("br") => body.push('\n'),
                 _ => {}
             }
@@ -875,6 +876,7 @@ impl Writer<'_> {
     }
 
     fn code_span(&mut self, raw: &str) {
+        let raw = &*visible(raw);
         let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
         if raw.starts_with(char::is_whitespace) {
             self.gap();
@@ -971,11 +973,8 @@ impl Writer<'_> {
             return;
         };
         let mut alt = String::new();
-        let words: Vec<&str> = n
-            .attr("alt")
-            .unwrap_or_default()
-            .split_whitespace()
-            .collect();
+        let alt_text = visible(n.attr("alt").unwrap_or_default());
+        let words: Vec<&str> = alt_text.split_whitespace().collect();
         escape(&words.join(" "), &mut alt);
         let dest = self.destination(src);
         let title = title(n);
@@ -1173,11 +1172,8 @@ fn trim_breaks<'t>(mut text: &'t str, brk: &str) -> &'t str {
 
 /// ` "title"` for an element with a title, or nothing.
 fn title(n: Node<'_>) -> String {
-    let words: Vec<&str> = n
-        .attr("title")
-        .unwrap_or_default()
-        .split_whitespace()
-        .collect();
+    let title = visible(n.attr("title").unwrap_or_default());
+    let words: Vec<&str> = title.split_whitespace().collect();
     if words.is_empty() {
         return String::new();
     }
@@ -1226,6 +1222,18 @@ fn longest_run(text: &str, c: char) -> usize {
 /// `_` unless it's inside a word (`snake_case` is safe), and `&` when it
 /// would start an entity. What only matters at the start of a line is
 /// left to [`fix_start`].
+/// `s` without the control characters a reader never sees, but tabs and
+/// line breaks: a page can put an escape sequence (`\x1b[...`) in its
+/// text, and Markdown or text printed to a terminal would run it.
+fn visible(s: &str) -> std::borrow::Cow<'_, str> {
+    let hidden = |c: char| c.is_control() && c != '\n' && c != '\t';
+    if s.chars().any(hidden) {
+        std::borrow::Cow::Owned(s.chars().filter(|&c| !hidden(c)).collect())
+    } else {
+        std::borrow::Cow::Borrowed(s)
+    }
+}
+
 fn escape(word: &str, out: &mut String) {
     const SPECIAL: &[u8] = b"\\`*_[]<~&";
     if !word.bytes().any(|b| SPECIAL.contains(&b)) {
@@ -1484,6 +1492,24 @@ fn f() {}
             md(r#"<a href="/p"><div><h3>Lamp</h3><p>Bright</p></div></a>"#),
             "[Lamp Bright](https://example.com/p)"
         );
+    }
+
+    #[test]
+    fn a_page_s_escape_sequences_never_reach_the_output() {
+        // A terminal runs \x1b[...; a reader sees nothing there.
+        let html = "<p>hi\u{1b}[31mRED\u{7}</p><pre>a\tb\u{1b}[2J\nc</pre>\
+                    <p><code>x\u{1b}]0;t\u{7}</code> <img src=/i.png alt=\"al\u{1b}t\" title=\"ti\u{1b}tle\"></p>";
+        let md = md(html);
+        assert!(!md.contains('\u{1b}') && !md.contains('\u{7}'), "{md:?}");
+        assert!(md.contains("hi\\[31mRED"), "{md:?}");
+        assert!(md.contains("a\tb[2J\nc"), "tabs and breaks stay: {md:?}");
+        assert!(
+            md.contains("![alt](https://example.com/i.png \"title\")"),
+            "{md:?}"
+        );
+        let text = text(html);
+        assert!(!text.contains('\u{1b}'), "{text:?}");
+        assert!(text.contains("hi[31mRED"), "{text:?}");
     }
 
     #[test]
