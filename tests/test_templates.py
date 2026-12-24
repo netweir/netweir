@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Crawl templates: a whole shop, blog or jobs board from a URL, with the
 strategies that decide how far the crawl goes."""
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """The LLM repair plugin: proposals for broken tracked selectors, checked
 and reported, never applied."""
 

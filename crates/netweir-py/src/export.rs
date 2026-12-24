@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Item exporters that serialise in Rust: JSON Lines, JSON, XML, CSV and
 //! Parquet.
 

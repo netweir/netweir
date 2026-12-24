@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A crawl's cookies under the caller's control: a request's own cookies,
 //! named jars, requests that leave the jar out, and jars kept in the
 //! checkpoint.

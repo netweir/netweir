@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 # Builds the NSS that Firefox 162 ships, for netweir-core's `http3` feature.
 #
 #   scripts/nss.sh [TARGET]

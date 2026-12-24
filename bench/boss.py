@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """The final boss: 1,000 pages as messy as a crawl brings back, parsed as
 bytes by each library in a process of its own, timing every page and
 taking the process's peak memory.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The decoder side of a QPACK dynamic table (RFC 9204), for a server that
 //! offers one: it reads the client's encoder stream, decodes field sections
 //! that refer to the table, and records how each was encoded.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Requests over HTTP/3 the way Chrome 157 to 159 send them: through netweir's
 //! fork of Cloudflare's quiche (github.com/netweir/quiche, branch
 //! chrome-157), linked against btls, the patched BoringSSL the TCP

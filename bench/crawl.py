@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """A whole crawl, timed: netweir against Scrapy, Scrapling, Crawlee (for
 Python and for Node.js), Crawl4AI, spider-rs, Colly, a plain httpx +
 selectolax script and self-hosted Firecrawl.

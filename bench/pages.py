@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Builds the benchmark pages: a shop listing, like most pages people scrape.
 
 Generated rather than downloaded, so the numbers are reproducible and the

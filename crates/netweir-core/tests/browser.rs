@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Requests fetched in Chrome: asked for, always, or when a site keeps
 //! blocking. Skipped without Chrome unless NETWEIR_REQUIRE_CHROME is set.
 

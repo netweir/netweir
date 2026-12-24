@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! How much memory reading a large body takes, counted by an allocator of
 //! this test's own. A test binary of its own, so nothing else allocates
 //! while it counts.

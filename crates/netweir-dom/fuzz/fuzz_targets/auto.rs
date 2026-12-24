@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Any HTML read as every auto-extracted item type, and each of its
 //! elements read as every kind of field, and its page type asked for:
 //! nothing panics, and the same page gives the same answer every time.

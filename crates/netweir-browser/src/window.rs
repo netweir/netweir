@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The screen a page is on and the window it's shown in. Both are real:
 //! headless Chrome's own virtual screens, and the page's own window sized
 //! to its viewport, so the page, its frames from other sites and its

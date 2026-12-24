@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Just enough HTTP/2 to record what a client sends on a connection and
 //! answer each request.
 

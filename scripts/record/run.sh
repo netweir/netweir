@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 # Records scenarios on Linux in a container, each under Xvfb with a
 # 1920x1080 screen, into DIR/BROWSER/SCENARIO.json:
 #

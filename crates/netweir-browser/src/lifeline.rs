@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The lifeline: what ends a browser `launch` started, helpers and all,
 //! once netweir lets go of it, however the program ends.
 

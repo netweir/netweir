@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The HTTP/3 recordings in profiles/ parse, and show what the browsers
 //! were recorded doing.
 

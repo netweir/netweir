@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Item loaders, as Scrapy's (the itemloaders package): collect values for
 an item's fields from queries and plain values, clean them with input
 processors as they come in, and settle each field with an output processor

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A CSS query (the first line) run on HTML (the rest).
 #![no_main]
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Records one scenario of a profile: starts netweir-fingerprint's capture
 server, drives a fresh instance of the real browser through it over
 WebDriver, and writes what the server saw as a JSON list.

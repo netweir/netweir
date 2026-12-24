@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """What happens to a crawl when things go wrong: Netweir against Scrapy and a
 self-hosted Firecrawl, on the public shop at webscraper.io/test-sites.
 

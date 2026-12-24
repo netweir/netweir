@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """How well auto-extraction reads pages from their layout, measured on
 pages that also carry structured data.
 

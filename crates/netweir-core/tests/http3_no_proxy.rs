@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! With a system proxy for https in the environment, a host NO_PROXY
 //! exempts goes direct, as wreq sends it, and so may move to HTTP/3 as
 //! Firefox's AltSvcMapping::AcceptableProxy lets it; every other host

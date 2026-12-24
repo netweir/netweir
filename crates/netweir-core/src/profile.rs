@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Browser profiles: everything a request needs to look like it came from
 //! one particular browser. Profiles are data, in `profiles/*.toml` at the
 //! repository root, compiled into the library.

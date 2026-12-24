@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A site's crawl delay, as the site sees it: between the requests that
 //! reach it, however long one took to connect.
 

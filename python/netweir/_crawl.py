@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Spiders and the crawl loop.
 
 The Rust engine owns the queue, deduplication, robots.txt, TDMRep and

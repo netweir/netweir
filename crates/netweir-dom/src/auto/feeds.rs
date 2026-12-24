@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Pages of many things: lists of articles (ArticleList), where a blog
 //! or a jobs board leads (ArticleNavigation, JobPostingNavigation), and
 //! forum threads (ForumThread). Structured data first (a Blog's posts,

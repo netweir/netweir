@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """XML documents from Python: parsing, namespaces, the type a response is
 read as, and the limits on hostile XML. Answers are checked against
 parsel's, which Scrapy's selectors are."""

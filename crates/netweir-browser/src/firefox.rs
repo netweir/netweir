@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Finding a Firefox `netweir install firefox` installed, and preparing it
 //! to start without the automation flag (see firefox/mozilla.cfg).
 

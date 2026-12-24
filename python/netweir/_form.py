@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Reading a form off a page as the browser would submit it."""
 
 from __future__ import annotations

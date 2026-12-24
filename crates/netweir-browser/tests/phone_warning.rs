@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A phone given to one page says, once, what giving it to the whole
 //! browser would hide. A test binary of its own: netweir's warning hook
 //! is the process's, set once.

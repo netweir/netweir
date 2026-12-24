@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! What a page fetches: requests and responses as Chrome reports them,
 //! and the rules that block, change or answer requests before they leave
 //! Chrome. The design is in docs/design/network.md.

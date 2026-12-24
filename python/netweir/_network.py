@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """What a page fetches, from Python: listeners, waiters and routes; and
 the popups, downloads and dialogs it starts.
 

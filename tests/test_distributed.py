@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """One crawl shared by several processes through a queue in Redis.
 
 Each test runs against a stand-in for Redis in this process, and again

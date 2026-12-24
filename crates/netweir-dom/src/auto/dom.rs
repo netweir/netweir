@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Reading items from a page's layout, for pages whose structured data
 //! leaves fields out or that have none.
 //!

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A short CSS selector that finds one element again, and only it: what
 //! auto-extraction reports as a field's source, and what a person copies
 //! to pin that field.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The W3C TDM Reservation Protocol: whether a site reserves its rights to
 //! text and data mining, declared in `/.well-known/tdmrep.json`, a
 //! `tdm-reservation` response header, or a `<meta name="tdm-reservation">`.

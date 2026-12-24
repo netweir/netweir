@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Any sequence of tree edits on a small page, each byte pair picking an
 //! edit and a node (removed ones included). After every edit the index
 //! must agree with a walk of the tree, and every node ever seen must

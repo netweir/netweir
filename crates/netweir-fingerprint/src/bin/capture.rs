@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Prints the fingerprint of the next connection to https://localhost:PORT.
 //!
 //!     cargo run -p netweir-fingerprint --bin capture -- 8443 [--http1 | --h3]

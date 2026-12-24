@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Per-call and per-crawl fetch policy: params, logins, redirects, timeouts,
 certificates and retried statuses (docs/design/fetch-policy.md)."""
 

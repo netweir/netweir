@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Crawls that use Chrome: requests that ask for it, and a site that keeps
 blocking until a browser passes its challenge. Skipped without Chrome,
 unless NETWEIR_REQUIRE_CHROME is set. With NETWEIR_TEST_ENGINE=firefox

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! What a response means for a crawl: a page, a block, a request to slow
 //! down, a price, or an error.
 

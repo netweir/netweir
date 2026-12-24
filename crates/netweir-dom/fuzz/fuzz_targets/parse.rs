@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Any bytes as HTML: parse within a budget, index, query and serialise.
 #![no_main]
 

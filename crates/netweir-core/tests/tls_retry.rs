@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! What the fetcher does when a TLS handshake fails, as each browser does
 //! it. Firefox 160 makes a failed transaction again
 //! (nsHttpTransaction::Restart) after a connection that was reset or

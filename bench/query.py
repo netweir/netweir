@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """XPath and Beautiful Soup style search, timed as a scraper uses them.
 
     uv run --group bench python bench/query.py

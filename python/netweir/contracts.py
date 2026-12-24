@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Spider contracts, as Scrapy has them: lines in a callback's docstring
 that ``netweir check`` turns into a request, and then checks against what
 the callback gave::

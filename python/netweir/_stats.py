@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """A crawl's stats while it runs: ``spider.stats``, the progress line in
 the log, and the metrics endpoint. See docs/design/metrics.md."""
 

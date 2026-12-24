@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Declarative items and link rules. Both compile to Rust when defined, so a
 spider made of them crawls without running Python per page."""
 

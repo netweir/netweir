@@ -1,4 +1,6 @@
 #![cfg(feature = "http3")]
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Many requests at once on one client, for each browser's HTTP/3 stack,
 //! with some cancelled part way and some to a server that never answers.
 //! netweir 0.12.0 could freeze a Chrome client's requests for good on two

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """A Scrapy download handler that fetches with Netweir, so a Scrapy project
 sends its requests the way a browser does, from the TLS handshake to the
 order of the headers, without changing anything else about the project:

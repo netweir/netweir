@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 // bench/crawl.py's crawl with Crawlee for Node.js: every site from its
 // first page, every page's title and price, 100 requests in flight. Crawlee
 // has no per-site limit. Prints the number of items, and writes each one,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 // bench/browser.py's job with Puppeteer: render every URL on stdin, four
 // pages at a time in one browser, and pull each item's name and price.
 // Prints one JSON line per page, then the count. With "visible" after the

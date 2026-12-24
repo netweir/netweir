@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Search engine results pages: the organic results, read from the
 //! page's layout (no engine marks them up), with the query and the
 //! count of results in `metadata`.

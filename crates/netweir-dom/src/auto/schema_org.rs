@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! schema.org data from JSON-LD and microdata, read into one shape so the
 //! item mappers don't care which the page used.
 

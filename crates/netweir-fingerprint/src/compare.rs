@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 use crate::client_hello::{ClientHello, is_grease};
 use crate::h3::{Http3, is_h3_grease};
 use crate::qpack::EncoderInstruction;

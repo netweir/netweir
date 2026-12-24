@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Reading sitemaps: the XML `urlset` and `sitemapindex` formats of
 //! sitemaps.org, gzipped or not, and plain-text sitemaps of one URL per
 //! line.

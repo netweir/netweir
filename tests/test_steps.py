@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Steps: what a request fetched in Chrome does on its page before the
 callback sees it. The first tests need no Chrome; the crawls are skipped
 without one, unless NETWEIR_REQUIRE_CHROME is set."""

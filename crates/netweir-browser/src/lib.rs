@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Drives Chrome over the DevTools protocol (CDP), through a pipe.
 //!
 //! The rules that keep it hard to detect are in docs/design/browser.md:

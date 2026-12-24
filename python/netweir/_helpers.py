@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Prices, dates and articles as pages write them. The reading is done in
 Rust; this gives the results their Python types."""
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Canonical URLs and request fingerprints, so a crawl fetches each page
 //! once however its links are written.
 

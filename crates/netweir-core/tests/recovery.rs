@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The recovery ladder: retries, sessions, throttling, the circuit breaker
 //! and giving up, against a scripted local site.
 

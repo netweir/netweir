@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """``netweir mcp``: Netweir's reading as tools for an AI agent, over the
 Model Context Protocol on stdin and stdout. Needs the ``mcp`` package
 (the ``netweir[mcp]`` extra)."""
@@ -42,6 +44,11 @@ else:
     Results = Annotated[int, Field(ge=1, le=10_000)]
     Overlap = Annotated[int, Field(ge=0, le=1_000_000)]
 
+# The most of a page the tools read, as a crawl's max_response_size: an
+# agent can be sent to a site that answers without end, and this process
+# runs as long as the agent does.
+MAX_PAGE = 64 * 1024 * 1024
+
 #: What a page's Content-Type may be: HTML, or text read as such. A
 #: response without one is read too, as a browser would sniff it.
 _READABLE = ("text/html", "application/xhtml+xml", "text/plain")
@@ -75,7 +82,7 @@ def server(
 
     MCPServer, ToolError = _module()
     mcp = MCPServer("netweir", instructions=INSTRUCTIONS)
-    client = netweir.Client(profile, proxy, timeout)
+    client = netweir.Client(profile, proxy, timeout, max_size=MAX_PAGE)
     chrome: dict[str, Any] = {}
 
     async def in_chrome(url: str) -> netweir.Page:
@@ -91,6 +98,8 @@ def server(
         try:
             response = await tab.goto(url)
             content = (await tab.content()).encode()
+            if len(content) > MAX_PAGE:
+                raise ToolError(f"{url} is larger than {MAX_PAGE} bytes")
             headers = _utf8(response.headers)
             return netweir.Page(_response(tab.url, response.status, "browser", headers, content))
         finally:

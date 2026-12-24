@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Spiders for the steps tests that run with workers, in a module of their
 own so that worker processes can import them."""
 

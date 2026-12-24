@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! bench/crawl.py's crawl with spider-rs: every site from its first page,
 //! every page's title and price, 8 requests in flight per site and about
 //! 100 in all. Prints the number of items, and writes each one, with the

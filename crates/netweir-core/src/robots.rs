@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! robots.txt, as RFC 9309 defines it.
 //!
 //! Rules apply to the group whose user-agent line names the crawler's

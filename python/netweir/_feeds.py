@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Spiders for feeds: XML read node by node, and CSV read row by row, as
 Scrapy's XMLFeedSpider and CSVFeedSpider read them."""
 

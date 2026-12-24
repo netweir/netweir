@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A page's environment from Python's keyword arguments, named as
 //! Playwright names `new_context`'s: `viewport`, `locale`, `timezone_id`
 //! and so on, and `device` for a preset.

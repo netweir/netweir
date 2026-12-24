@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Auto-extraction: typed items (products, job postings, articles and
 //! more) read from a page without selectors.
 //!

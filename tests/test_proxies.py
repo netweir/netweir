@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Proxy pools: the three rotations, benching proxies that fail, a
 request's own proxy, and what each proxy did.
 

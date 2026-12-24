@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Tracked selectors: where fingerprints are kept, and what's said when an
 element had to be found again.
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Markdown cut into chunks for retrieval: along its headings first, each
 //! chunk no longer than a limit, code blocks and tables kept whole where
 //! they fit, and each chunk told the headings it sits under.

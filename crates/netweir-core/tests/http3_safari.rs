@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A request over HTTP/3 with the Safari profile must look, on the wire,
 //! like Safari 27's: profiles/safari-27-macos.h3.capture.json recorded
 //! Safari 27.2 on macOS moving to HTTP/3 on the fingerprint server's

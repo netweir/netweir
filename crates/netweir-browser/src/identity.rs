@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! What a headless Chrome said it is, kept on disk between programs.
 //! Asking means starting a Chrome of its own: 0.9 seconds and 1.6 seconds
 //! of CPU on an M2 Max, at the start of every program that launched one.

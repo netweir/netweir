@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """What Scrapy's components expect around them: the crawler that
 ``from_crawler`` is handed, and the spider middlewares around a callback.
 See docs/design/hooks.md."""

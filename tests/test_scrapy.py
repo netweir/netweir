@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """netweir.scrapy.DownloadHandler: Scrapy fetching with netweir. Each test
 runs a real Scrapy crawl in a process of its own (Scrapy's reactor can't
 start twice in one process)."""

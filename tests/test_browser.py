@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """The browser driver from Python. Skipped without Chrome, unless
 NETWEIR_REQUIRE_CHROME is set. With NETWEIR_TEST_ENGINE=firefox, the
 tests that use the ``browser`` fixture drive Firefox instead (skipped

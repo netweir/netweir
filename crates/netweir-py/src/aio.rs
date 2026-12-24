@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Rust futures as Python awaitables, handed over so that no Rust thread
 //! is still in Python when Python exits.
 //!

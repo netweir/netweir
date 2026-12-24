@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The crawl engine: a queue per host, robots.txt and TDMRep checks before
 //! a site's first request, per-host concurrency and adaptive delays, and
 //! deduplication. The caller submits requests and takes events in batches.
@@ -1943,6 +1945,8 @@ impl Crawler {
             return Submitted::BadProxy;
         }
         let settings = &self.shared.settings;
+        // Before the lock, which every other request waits on.
+        let trap = traps::repeats(parsed.path());
         let mut state = self.shared.lock();
         if !request.dont_filter && offsite(&parsed, &settings.allowed_domains) {
             state.stats.offsite += 1;
@@ -1964,7 +1968,7 @@ impl Crawler {
             state.stats.skipped_depth += 1;
             return Submitted::TooDeep;
         }
-        if traps::repeats(parsed.path()) {
+        if trap {
             state.stats.skipped_traps += 1;
             return Submitted::Trap;
         }

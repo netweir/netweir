@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Just enough HTTP/3 (RFC 9114) to record what a client sends on a
 //! connection and answer each request. By default the server advertises
 //! a QPACK dynamic table of 0 (RFC 9204), so every request's headers

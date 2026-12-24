@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! XPath 1.0 over a parsed document, from netweir-xpath, with the
 //! extensions Scrapy users rely on: `has-class()` and the EXSLT
 //! regular-expression functions `re:test()` and `re:replace()`.

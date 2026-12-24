@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Steps: a list of things to do on a page, written as JSON, and run one
 //! after another with the page's own actions. A crawl runs a request's
 //! steps once its page has loaded, before the callback sees it.

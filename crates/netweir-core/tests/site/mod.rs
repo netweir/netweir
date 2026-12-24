@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A scripted local website for crawl tests: plain HTTP/1.1, a fixed set
 //! of pages, and a log of every request with the time it arrived.
 

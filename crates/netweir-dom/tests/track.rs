@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Tracked selectors against hand-made redesigns: the element found before
 //! a redesign is found again after it, or, when it's gone, nothing is.
 

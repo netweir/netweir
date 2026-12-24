@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A context's storage state, its cookies and each origin's localStorage,
 //! in the JSON Playwright saves (`storageState`), so a file either writes
 //! the other reads.

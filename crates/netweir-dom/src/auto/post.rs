@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Social media posts: a single post's page, from its schema.org
 //! SocialMediaPosting, or from the Open Graph tags a network's post page
 //! carries. A posting with comments is a thread (see `feeds`).

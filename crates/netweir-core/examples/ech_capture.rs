@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Records the ClientHellos a client sends over TCP with ECH: the outer
 //! one as it arrives, and the inner one decrypted with the key this
 //! program holds, before and after its compressed extensions are put back.

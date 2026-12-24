@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Watching a crawl while it runs: live stats, the progress line, and the
 metrics endpoint."""
 

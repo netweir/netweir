@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! XML documents. quick-xml reads the markup and this module builds the
 //! tree in the same arena as an HTML page's, so CSS, XPath, `get()` and
 //! the rest of the API work on a feed or a sitemap as they do on a page.

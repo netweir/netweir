@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The cookie jar: RFC 6265bis storing and sending, as Chrome applies it
 //! where the draft leaves room (SameSite, partitioned cookies, prefixes).
 //!
