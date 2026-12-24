@@ -1749,4 +1749,91 @@ fn f() {}
         assert!(!out.contains('|'), "{out}");
         assert!(out.contains("First") && out.contains("Second"), "{out}");
     }
+
+    #[test]
+    fn blocks_inside_a_heading_or_a_cell_stay_on_its_line() {
+        assert_eq!(
+            md("<h2>Steps<ul><li>one</li><li>two</li></ul></h2>"),
+            "## Steps one two"
+        );
+        assert_eq!(
+            md("<h2>Code <pre>let x = 1;</pre> here</h2>"),
+            "## Code `let x = 1;` here"
+        );
+        assert_eq!(
+            md(
+                "<table><tr><th>A</th><th>B</th></tr><tr><td><ul><li>x</li><li>y</li></ul></td><td><pre>a\nb</pre></td></tr></table>"
+            ),
+            "| A | B |\n| --- | --- |\n| x y | `a`<br>`b` |"
+        );
+        assert_eq!(
+            md(
+                "<table><tr><th>A</th><th>B</th></tr><tr><td>one<br>two</td><td><blockquote>q</blockquote></td></tr></table>"
+            ),
+            "| A | B |\n| --- | --- |\n| one<br>two | q |"
+        );
+        assert_eq!(
+            md("<h3><img src=/i.png alt=Logo> Title</h3>"),
+            "### ![Logo](https://example.com/i.png) Title"
+        );
+        assert_eq!(
+            md("<a href=/x><h2>Heading link</h2></a>"),
+            "[Heading link](https://example.com/x)"
+        );
+    }
+
+    #[test]
+    fn inline_code_with_backticks_takes_a_longer_fence() {
+        assert_eq!(
+            md("<p>Use <code>a`b</code> and <code>`x`</code></p>"),
+            "Use ``a`b`` and `` `x` ``"
+        );
+        assert_eq!(md("<p><code></code>empty</p>"), "empty");
+    }
+
+    #[test]
+    fn images_without_a_usable_source_are_left_out() {
+        assert_eq!(
+            md(
+                r#"<p><img src="" alt=a><img src="data:image/png;base64,AA" alt=b><img src=/c.png alt=c></p>"#
+            ),
+            "![c](https://example.com/c.png)"
+        );
+    }
+
+    #[test]
+    fn hidden_rows_one_column_and_nested_tables_render_as_read() {
+        assert_eq!(
+            md(
+                "<table><thead hidden><tr><th>H</th><th>I</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr><tr hidden><td>3</td><td>4</td></tr></tbody></table>"
+            ),
+            "| 1 | 2 |\n| --- | --- |"
+        );
+        // One column is a list of lines, not a table.
+        assert_eq!(
+            md("<table><tr><td>only</td></tr><tr><td>column</td></tr></table>"),
+            "only\n\ncolumn"
+        );
+        // A table that holds a table: the inner one is the table.
+        assert_eq!(
+            md(
+                "<table><tr><td><table><tr><td>in</td><td>ner</td></tr></table></td><td>x</td></tr></table>"
+            ),
+            "| in | ner |\n| --- | --- |\n\nx"
+        );
+    }
+
+    #[test]
+    fn nested_and_numbered_lists_keep_their_numbers() {
+        assert_eq!(
+            md("<ol><li>a<ol><li>b</li></ol></li></ol><ol start=5><li>c</li></ol>"),
+            "1. a\n   1. b\n\n5) c"
+        );
+    }
+
+    #[test]
+    fn a_link_without_a_base_keeps_its_target_with_unsafe_characters_encoded() {
+        let doc = Document::parse("<a href=\"a b(c)<d>\u{1}e\">x</a>");
+        assert_eq!(markdown(doc.root(), None), "[x](a%20b%28c%29%3Cd%3Ee)");
+    }
 }

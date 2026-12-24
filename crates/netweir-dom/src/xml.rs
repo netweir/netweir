@@ -2039,4 +2039,25 @@ mod tests {
         let e = declared_entities(r#"x [ %ext; <!ENTITY a "x"> ]"#, false).unwrap();
         assert!(e.is_empty());
     }
+
+    #[test]
+    fn entity_declarations_that_break_the_rules_are_refused() {
+        let declare = |body: &str| declared_entities(&format!("x [ {body} ]"), false);
+        assert!(declare("<!ENTITY a:b \"x\">").is_err());
+        assert!(declare("<!ENTITY 1a \"x\">").is_err());
+        assert!(declare("<!ENTITY a \"%p; inside\">").is_err());
+        assert!(declare("<!ENTITY a PUBLIC \"-//x\" \"x.dtd\">").is_ok());
+        assert!(declare("<!ENTITY a NOTATION>").is_err());
+        assert!(declare("<!ENTITY a \"no end>").is_err());
+        assert!(declare("<!ENTITY a>").is_err());
+    }
+
+    #[test]
+    fn names_may_start_with_a_colon_but_not_a_digit() {
+        assert!(is_name(":a"));
+        assert!(is_name("a:b:c"));
+        assert!(!is_name("1a"));
+        assert!(!is_name("a b"));
+        assert!(!is_name(""));
+    }
 }

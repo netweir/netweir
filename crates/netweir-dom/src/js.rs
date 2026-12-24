@@ -1359,4 +1359,85 @@ continued', '\q']"#,
             assert_eq!(first(text), None, "{text}");
         }
     }
+
+    #[test]
+    fn new_date_and_json_parse_read_what_they_were_given() {
+        assert_eq!(first("[new Date()]"), Some(Array(vec![Null])));
+        assert_eq!(
+            first(r#"[new Date("2026-10-12")]"#),
+            Some(Array(vec![s("2026-10-12")]))
+        );
+        assert_eq!(
+            first("[new Date(2026, 9, 12)]"),
+            Some(Array(vec![Array(vec![Int(2026), Int(9), Int(12)])]))
+        );
+        assert_eq!(
+            first(r#"[JSON.parse('{"a": 1}')]"#),
+            Some(Array(vec![obj(&[("a", Int(1))])]))
+        );
+        // Any other constructor, a JSON call that isn't parse, a parse of
+        // anything but one string holding one value, or arguments that
+        // never close: the array isn't read (what's inside may still be).
+        for text in [
+            "[new Map()]",
+            "[JSON.stringify('x')]",
+            "[JSON  parse('x')]",
+            "[JSON.parse(1)]",
+            r#"[JSON.parse('{"a": 1} x')]"#,
+            "[JSON.parse('1' 'x')]",
+            "[new Date(1, 2",
+        ] {
+            assert!(!matches!(first(text), Some(Array(_))), "{text}");
+        }
+    }
+
+    #[test]
+    fn rarer_escapes_and_surrogate_pairs_read_as_javascript_reads_them() {
+        assert_eq!(
+            first(r#"["\b\f\v\0\x41\u00e9\ud83d\ude00\q"]"#),
+            Some(Array(vec![s("\u{8}\u{c}\u{b}\0Aé😀q")]))
+        );
+        // A lone high surrogate, or one before a non-surrogate, isn't joined.
+        assert_eq!(
+            first(r#"["\ud83d\u0041"]"#),
+            Some(Array(vec![s("\u{fffd}A")]))
+        );
+        // A line continued with a backslash.
+        assert_eq!(first("[\"a\\\r\nb\\\nc\"]"), Some(Array(vec![s("abc")])));
+        // Bad hex digits.
+        assert_eq!(first(r#"["\xZZ"]"#), None);
+        assert_eq!(first(r#"["\x+1"]"#), None);
+    }
+
+    #[test]
+    fn numbers_read_their_signs_radixes_and_sizes() {
+        assert_eq!(
+            first("[-Infinity, +Infinity]"),
+            Some(Array(vec![Float(f64::NEG_INFINITY), Float(f64::INFINITY)]))
+        );
+        assert_eq!(
+            first("[0x1F, 0o17, 0b101, -0x10]"),
+            Some(Array(vec![Int(31), Int(15), Int(5), Int(-16)]))
+        );
+        assert_eq!(
+            first("[.5, 5., 1e3, 2E-2]"),
+            Some(Array(vec![
+                Float(0.5),
+                Float(5.0),
+                Float(1000.0),
+                Float(0.02)
+            ]))
+        );
+        assert_eq!(
+            first("[123456789012345678901234567890, -000]"),
+            Some(Array(vec![
+                BigInt("123456789012345678901234567890".into()),
+                Int(0)
+            ]))
+        );
+        // Not numbers.
+        for text in ["[.]", "[1e]", "[1px]", "[-]", "[0xZ]"] {
+            assert_eq!(first(text), None, "{text}");
+        }
+    }
 }

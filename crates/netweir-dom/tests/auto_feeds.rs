@@ -1043,3 +1043,51 @@ fn a_blog_section_names_its_sub_categories() {
         ]
     );
 }
+
+#[test]
+fn a_posts_reactions_read_every_way_schema_org_counts_them() {
+    let html = r#"<script type="application/ld+json">{"@type": "DiscussionForumPosting", "headline": "T",
+        "articleBody": "Opening post", "dateCreated": "2026-10-20T09:00:00Z",
+        "interactionStatistic": [
+          {"interactionType": {"@type": "LikeAction"}, "userInteractionCount": 12},
+          {"interactionType": "https://schema.org/CommentAction", "userInteractionCount": "3"},
+          {"interactionType": "https://schema.org/ShareAction", "userInteractionCount": 9},
+          {"interactionType": "AgreeAction", "userInteractionCount": -1}],
+        "comment": [
+          {"@type": "Comment", "text": "A reply", "upvoteCount": 4, "commentCount": 2,
+           "datePublished": "yesterday-ish, maybe"},
+          {"@type": "Comment", "text": "Another", "answerCount": 1, "upvoteCount": -5}]}</script>"#;
+    let thread = read(Schema::ForumThread, html);
+    let posts = get(&thread, "posts").as_array().unwrap();
+    assert_eq!(posts[0]["text"], "Opening post");
+    assert_eq!(posts[0]["date_published"], "2026-10-20T09:00:00Z");
+    // A like and a comment count; a share isn't a reaction, and a negative
+    // count isn't one either.
+    assert_eq!(
+        posts[0]["reactions"],
+        serde_json::json!({"likes": 12, "replies": 3})
+    );
+    // Upvotes and a comment count stand in when there's no statistic; a
+    // date that isn't one is kept only as written.
+    assert_eq!(
+        posts[1]["reactions"],
+        serde_json::json!({"likes": 4, "replies": 2})
+    );
+    assert_eq!(posts[1]["date_published_raw"], "yesterday-ish, maybe");
+    assert!(posts[1].get("date_published").is_none());
+    assert_eq!(posts[2]["reactions"], serde_json::json!({"replies": 1}));
+}
+
+#[test]
+fn a_reply_chain_deeper_than_any_thread_stops_where_it_should() {
+    let mut chain = r#"{"@type": "Comment", "text": "deepest"}"#.to_string();
+    for i in 0..60 {
+        chain = format!(r#"{{"@type": "Comment", "text": "reply {i}", "comment": [{chain}]}}"#);
+    }
+    let html = format!(
+        r#"<script type="application/ld+json">{{"@type": "DiscussionForumPosting", "headline": "T",
+        "text": "Opening post", "comment": [{chain}]}}</script>"#
+    );
+    let count = texts(&read(Schema::ForumThread, &html)).len();
+    assert!(count > 3 && count < 62, "{count}");
+}

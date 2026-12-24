@@ -1177,4 +1177,78 @@ mod tests {
             ]
         );
     }
+
+    type Read = (Vec<String>, Vec<Map<String, Value>>);
+
+    fn rows_of(html: &str) -> Option<Read> {
+        let doc = Document::parse(html);
+        records(doc.root(), None).map(|r| (r.columns.into_iter().map(|c| c.name).collect(), r.rows))
+    }
+
+    #[test]
+    fn rowspans_carry_a_cell_down_and_an_empty_cell_is_null() {
+        let (columns, rows) = rows_of(
+            "<table><tr><th>Name</th><th>Team</th><th>Note</th></tr>\
+             <tr><td>Ada</td><td rowspan=3>Red</td><td>a</td></tr><tr><td>Bo</td><td>b</td></tr>\
+             <tr><td>Cy</td><td></td></tr><tr><td>Di</td><td>Blue</td><td rowspan=2>d</td></tr>\
+             <tr><td>Ed</td><td>Blue</td></tr></table>",
+        )
+        .unwrap();
+        assert_eq!(columns, ["name", "team", "note"]);
+        let col = |k: &str| rows.iter().map(|r| r[k].clone()).collect::<Vec<_>>();
+        assert_eq!(col("team"), ["Red", "Red", "Red", "Blue", "Blue"]);
+        // Cy's own empty cell, and Ed's note carried after his last own cell.
+        assert_eq!(
+            col("note"),
+            [
+                Value::from("a"),
+                "b".into(),
+                Value::Null,
+                "d".into(),
+                "d".into()
+            ]
+        );
+    }
+
+    #[test]
+    fn navigation_and_a_definition_list_are_no_records() {
+        assert_eq!(
+            rows_of(
+                "<ul class=nav-links><li><a href=/a>One link</a></li><li><a href=/b>Two link</a></li>\
+                 <li><a href=/c>Three link</a></li><li><a href=/d>Four link</a></li></ul>"
+            ),
+            None
+        );
+        assert_eq!(
+            rows_of(
+                "<dl><dt>Price:</dt><dd>£5</dd><dt>Colour:</dt><dd>Red</dd><dt>Size:</dt><dd>M</dd></dl>"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn a_table_inside_a_table_is_the_records() {
+        let (columns, rows) = rows_of(
+            "<table><tr><td><table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr>\
+             <tr><td>e</td><td>f</td></tr></table></td><td>x</td></tr><tr><td>y</td><td>z</td></tr>\
+             <tr><td>p</td><td>q</td></tr></table>",
+        )
+        .unwrap();
+        assert_eq!(columns, ["column_1", "column_2"]);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[2]["column_2"], "f");
+    }
+
+    #[test]
+    fn itemprops_name_the_columns_of_repeated_items() {
+        let (columns, rows) = rows_of(
+            "<div class=list><div class=item><span itemprop=name>Ada</span><span itemprop=age>36</span></div>\
+             <div class=item><span itemprop=name>Bo</span><span itemprop=age>40</span></div>\
+             <div class=item><span itemprop=name>Cy</span><span itemprop=age>22</span></div></div>",
+        )
+        .unwrap();
+        assert_eq!(columns, ["name", "age"]);
+        assert_eq!(rows[1]["age"], "40");
+    }
 }

@@ -1718,4 +1718,235 @@ mod tests {
         };
         assert!(jar.add(&given, None).unwrap_err().contains("__Http-"));
     }
+
+    #[test]
+    fn a_url_without_a_host_neither_sets_nor_is_sent_cookies() {
+        let jar = Jar::new();
+        let data = url("data:text/plain,hi");
+        assert!(!jar.set_cookie("a=1", &data, &Context::typed(&data)));
+        set(&jar, "https://shop.example/", "a=1");
+        assert!(jar.header(&data, &Context::typed(&data), false).is_empty());
+        // Nor is anything sent to a site the jar has nothing for.
+        assert!(sent(&jar, "https://other.example/").is_empty());
+    }
+
+    #[test]
+    fn a_domain_attribute_that_isnt_a_host_refuses_the_cookie() {
+        let jar = Jar::new();
+        assert!(!set(
+            &jar,
+            "https://shop.example/",
+            "a=1; Domain=sh op.example"
+        ));
+        assert!(jar.is_empty());
+    }
+
+    #[test]
+    fn an_address_takes_a_domain_of_itself_alone() {
+        let jar = Jar::new();
+        // Its own address: a host-only cookie.
+        assert!(set(&jar, "http://192.0.2.1/", "own=1; Domain=192.0.2.1"));
+        // Another address, or a name, for an address: refused.
+        assert!(!set(&jar, "http://192.0.2.1/", "other=1; Domain=192.0.2.2"));
+        assert!(!set(
+            &jar,
+            "http://192.0.2.1/",
+            "name=1; Domain=example.com"
+        ));
+        // A name's host can't name an address either.
+        assert!(!set(
+            &jar,
+            "https://shop.example/",
+            "ip=1; Domain=192.0.2.1"
+        ));
+        let all = jar.all();
+        assert_eq!(all.len(), 1);
+        assert_eq!(
+            (all[0].name.as_str(), all[0].domain.as_str()),
+            ("own", "192.0.2.1")
+        );
+        // An address's cookie doesn't reach a name ending in its digits.
+        assert!(sent(&jar, "http://192.0.2.1/").contains(&"own=1".to_string()));
+        assert!(!domain_match("[::1]", "1]"));
+    }
+
+    #[test]
+    fn a_cross_site_subresource_sets_only_cookies_it_would_be_sent_back() {
+        let jar = Jar::new();
+        let context = from(
+            "https://news.example/",
+            "https://ads.example/pixel",
+            false,
+            "GET",
+        );
+        let at = url("https://ads.example/pixel");
+        assert!(!jar.set_cookie("lax=1", &at, &context));
+        assert!(!jar.set_cookie("strict=1; SameSite=Strict", &at, &context));
+        assert!(jar.set_cookie("none=1; SameSite=None; Secure", &at, &context));
+        assert_eq!(jar.len(), 1);
+        // A cross-site navigation sets any of them.
+        let nav = from("https://news.example/", "https://ads.example/", true, "GET");
+        assert!(jar.set_cookie("lax=1", &url("https://ads.example/"), &nav));
+    }
+
+    #[test]
+    fn scope_keeps_a_cookies_own_domain_and_path() {
+        let mut given = Cookie {
+            name: "k".into(),
+            value: "v".into(),
+            domain: ".shop.example".into(),
+            path: "/kept".into(),
+            expires: -1.0,
+            http_only: false,
+            secure: false,
+            same_site: None,
+            partition_key: None,
+        };
+        scope(&mut given, &url("https://other.example/a/b"));
+        assert_eq!(
+            (given.domain.as_str(), given.path.as_str()),
+            (".shop.example", "/kept")
+        );
+        // A URL without a host gives no domain, only its directory.
+        let mut blank = Cookie {
+            domain: String::new(),
+            path: String::new(),
+            ..given
+        };
+        scope(&mut blank, &url("file:///srv/page.html"));
+        assert_eq!((blank.domain.as_str(), blank.path.as_str()), ("", "/srv"));
+    }
+
+    #[test]
+    fn hosts_that_arent_hosts_find_nothing_and_forget_nothing() {
+        let jar = Jar::new();
+        set(&jar, "https://shop.example/", "a=1");
+        assert!(jar.of_site("").is_empty());
+        assert!(jar.of_site(".").is_empty());
+        jar.forget("");
+        jar.forget("...");
+        assert_eq!(jar.len(), 1);
+        // A host-only cookie is forgotten by its own host only.
+        jar.forget("api.shop.example");
+        assert_eq!(jar.len(), 1);
+        jar.forget("shop.example");
+        assert!(jar.is_empty());
+    }
+
+    #[test]
+    fn expired_cookies_are_neither_found_nor_sent() {
+        let jar = Jar::new();
+        let mut gone = Cookie {
+            name: "old".into(),
+            value: "v".into(),
+            domain: "shop.example".into(),
+            path: "/".into(),
+            expires: -1.0,
+            http_only: false,
+            secure: false,
+            same_site: None,
+            partition_key: None,
+        };
+        jar.add(&gone, None).unwrap();
+        // Expiring between being stored and asked for: restore it a second
+        // past its end, as a jar loaded from disk can be.
+        let mut snapshot: serde_json::Value = serde_json::from_str(&jar.snapshot()).unwrap();
+        snapshot["cookies"][0]["expires"] = serde_json::json!(now() - 1.0);
+        jar.restore(&snapshot.to_string()).unwrap();
+        assert!(jar.find("old", None, None).is_empty());
+        assert!(jar.of_site("shop.example").is_empty());
+        assert!(sent(&jar, "https://shop.example/").is_empty());
+        // Given already expired, it deletes the one there.
+        gone.expires = -1.0;
+        jar.add(&gone, None).unwrap();
+        gone.expires = 1.0;
+        jar.add(&gone, None).unwrap();
+        assert!(jar.find("old", None, None).is_empty());
+        // Deleting one the jar never had changes nothing.
+        let changes = jar.changes();
+        gone.name = "never".into();
+        jar.add(&gone, None).unwrap();
+        assert_eq!(jar.changes(), changes);
+    }
+
+    #[test]
+    fn a_restored_cookie_never_sent_counts_as_used_when_made() {
+        let jar = Jar::new();
+        set(&jar, "https://shop.example/", "a=1");
+        let mut snapshot: serde_json::Value = serde_json::from_str(&jar.snapshot()).unwrap();
+        snapshot["cookies"][0]["accessed"] = serde_json::json!(0.0);
+        jar.restore(&snapshot.to_string()).unwrap();
+        let again: serde_json::Value = serde_json::from_str(&jar.snapshot()).unwrap();
+        assert_eq!(
+            again["cookies"][0]["accessed"],
+            again["cookies"][0]["created"]
+        );
+        assert!(jar.restore("not json").unwrap_err().contains("won't read"));
+    }
+
+    #[test]
+    fn http_cant_replace_a_secure_cookie_of_a_parent_domain_or_path() {
+        let jar = Jar::new();
+        assert!(set(
+            &jar,
+            "https://shop.example/",
+            "id=1; Secure; Domain=shop.example"
+        ));
+        // From a subdomain, over http, for a path under the secure one's.
+        assert!(!set(&jar, "http://www.shop.example/a", "id=2; Path=/a"));
+        // Another name, or a path the secure one doesn't cover, is fine.
+        assert!(set(&jar, "http://www.shop.example/", "other=2"));
+        assert!(set(&jar, "https://shop.example/x", "id=3; Secure; Path=/x"));
+        let jar2 = Jar::new();
+        assert!(set(
+            &jar2,
+            "https://shop.example/x",
+            "id=1; Secure; Path=/x"
+        ));
+        assert!(set(&jar2, "http://shop.example/y", "id=2; Path=/y"));
+    }
+
+    #[test]
+    fn find_with_a_dotted_domain_takes_only_domain_cookies() {
+        let jar = Jar::new();
+        set(&jar, "https://shop.example/", "own=1");
+        set(&jar, "https://shop.example/", "wide=1; Domain=shop.example");
+        let names = |found: Vec<Cookie>| found.into_iter().map(|c| c.name).collect::<Vec<_>>();
+        assert_eq!(names(jar.find("own", Some("shop.example"), None)), ["own"]);
+        assert!(jar.find("own", Some(".shop.example"), None).is_empty());
+        assert_eq!(
+            names(jar.find("wide", Some(".shop.example"), None)),
+            ["wide"]
+        );
+        // A domain that isn't a host matches nothing rather than failing.
+        assert!(jar.find("own", Some("sh op"), None).is_empty());
+        assert!(
+            jar.find("own", Some("shop.example"), Some("/other"))
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_cookie_given_whole_keeps_the_size_limit() {
+        let big = Cookie {
+            name: "k".into(),
+            value: "v".repeat(MAX_SIZE),
+            domain: "shop.example".into(),
+            path: "/".into(),
+            expires: -1.0,
+            http_only: false,
+            secure: false,
+            same_site: None,
+            partition_key: None,
+        };
+        assert!(Jar::check(&big, None).unwrap_err().contains("too large"));
+        let http = Cookie {
+            name: "__Http-id".into(),
+            value: "1".into(),
+            secure: true,
+            http_only: true,
+            ..big
+        };
+        assert!(Jar::check(&http, None).is_ok());
+    }
 }

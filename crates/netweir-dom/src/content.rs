@@ -1941,4 +1941,118 @@ mod tests {
         let doc = Document::parse("<p>hi</p>");
         assert_eq!(article(doc.root(), None), Article::default());
     }
+
+    #[test]
+    fn cleaned_html_escapes_text_and_attributes_each_their_own_way() {
+        let mut text = String::new();
+        escape_html(r#"a < b > "c" & d"#, false, &mut text);
+        assert_eq!(text, r#"a &lt; b &gt; "c" &amp; d"#);
+        let mut attribute = String::new();
+        escape_html(r#"a < b > "c" & d"#, true, &mut attribute);
+        assert_eq!(attribute, "a < b > &quot;c&quot; &amp; d");
+    }
+
+    #[test]
+    fn json_ld_that_isnt_an_object_is_passed_over() {
+        let meta = serde_json::json!({"json_ld": ["just text", [1, 2], {"@type": "Article", "headline": "Kept"}]});
+        let ld = linked_data(&meta);
+        assert_eq!(ld.len(), 1);
+        assert_eq!(ld_field(&ld, "headline").as_deref(), Some("Kept"));
+    }
+
+    #[test]
+    fn an_empty_author_gives_way_to_the_next_one() {
+        let meta = serde_json::json!({"json_ld": [
+            {"@type": "WebPage", "author": []},
+            {"@type": "Article", "author": [{"@type": "Organization", "name": "Paper"}]}
+        ]});
+        let ld = linked_data(&meta);
+        assert_eq!(authors(&ld), (None, Some("Paper".to_string())));
+    }
+
+    #[test]
+    fn an_element_with_the_article_role_or_a_review_body_is_the_article() {
+        let role = format!(
+            r#"<body><div class=sidebar>{PARA}</div><div id=post role=article>{PARA}{PARA}{PARA}</div></body>"#
+        );
+        assert_eq!(main_tag(&role).as_deref(), Some("div#post"));
+        let review = format!(
+            r#"<body><div class=sidebar>{PARA}</div><div id=review itemprop=reviewBody>{PARA}{PARA}{PARA}</div></body>"#
+        );
+        assert_eq!(main_tag(&review).as_deref(), Some("div#review"));
+    }
+
+    #[test]
+    fn a_heading_in_the_sites_header_is_its_name_not_the_title() {
+        let doc = Document::parse(
+            "<header><h1 id=site>Paper</h1><nav><a href=/>Home</a></nav></header>\
+             <div role=banner><h1 id=banner>Paper</h1></div>\
+             <article><header><nav></nav><h1 id=title>Flood</h1></header></article>\
+             <noscript><h1 id=hidden>Enable scripts</h1></noscript>",
+        );
+        let heading = |id: &str| {
+            doc.root()
+                .descendants()
+                .find(|n| n.attr("id") == Some(id))
+                .and_then(page_heading)
+        };
+        assert_eq!(heading("site"), None);
+        assert_eq!(heading("banner"), None);
+        assert_eq!(heading("hidden"), None);
+        assert_eq!(heading("title").as_deref(), Some("Flood"));
+    }
+
+    #[test]
+    fn a_byline_that_reads_as_a_sentence_is_no_name() {
+        let doc = Document::parse(
+            "<p id=bio class=author>Ada writes about rivers. She lives by one.</p>\
+             <p id=long class=byline>By someone whose credit line runs well past the sixty characters a name gets</p>\
+             <p id=ok class=byline>By Ada Lovelace · 5 min read</p>",
+        );
+        let byline = |id: &str| {
+            doc.root()
+                .descendants()
+                .find(|n| n.attr("id") == Some(id))
+                .and_then(author_of)
+        };
+        assert_eq!(byline("bio"), None);
+        assert_eq!(byline("long"), None);
+        assert_eq!(byline("ok").as_deref(), Some("Ada Lovelace"));
+    }
+
+    #[test]
+    fn small_or_decorative_images_dont_lead_the_article() {
+        let doc = Document::parse(
+            r#"<img id=icon src="/i/icon-share.png"><img id=small src="/s.jpg" width="40">
+               <img id=lead src="/lead.jpg" width="800"><p id=para>text</p>"#,
+        );
+        let lead = |id: &str| {
+            doc.root()
+                .descendants()
+                .find(|n| n.attr("id") == Some(id))
+                .and_then(lead_image)
+        };
+        assert_eq!(lead("icon"), None);
+        assert_eq!(lead("small"), None);
+        assert_eq!(lead("para"), None);
+        assert_eq!(lead("lead").as_deref(), Some("/lead.jpg"));
+    }
+
+    #[test]
+    fn og_title_naming_one_of_many_section_headings_is_the_title() {
+        let sections: String = (1..=10)
+            .map(|i| format!("<h2>Part {i}: the river</h2>{PARA}"))
+            .collect();
+        let html = format!(
+            r#"<head><meta property="og:title" content="the river">
+            <meta name="author" content="https://paper.example/ada"></head>
+            <body><article>{sections}</article></body>"#
+        );
+        let doc = Document::parse(&html);
+        let a = article(doc.root(), None);
+        // The first heading ends with og:title; a <meta> author that's a
+        // link isn't a byline.
+        assert_eq!(a.title.as_deref(), Some("the river"));
+        assert_eq!(a.byline, None);
+    }
 }

@@ -1327,3 +1327,109 @@ fn rate(p: &str) -> Option<&'static str> {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn priced(key: &str, v: Value) -> (Option<String>, Option<String>, Option<String>) {
+        let m = money(key, &v, 0);
+        (m.price, m.currency, m.currency_raw)
+    }
+
+    #[test]
+    fn money_reads_cents_amount_objects_and_their_currency() {
+        assert_eq!(
+            priced("priceInCents", json!(5900)).0.as_deref(),
+            Some("59.00")
+        );
+        assert_eq!(
+            priced("priceInCents", json!("-50")).0.as_deref(),
+            Some("-0.50")
+        );
+        // commercetools: centAmount in fractionDigits places.
+        assert_eq!(
+            priced(
+                "price",
+                json!({"centAmount": 12345, "fractionDigits": 3, "currencyCode": "EUR"})
+            ),
+            (
+                Some("12.345".into()),
+                Some("EUR".into()),
+                Some("EUR".into())
+            )
+        );
+        // A currency that isn't a code is kept only as written.
+        assert_eq!(
+            priced("price", json!({"amount": "19.99", "currency": "zz"})),
+            (Some("19.99".into()), None, Some("zz".into()))
+        );
+    }
+
+    #[test]
+    fn money_that_isnt_money_is_no_price() {
+        let deep =
+            json!({"amount": {"amount": {"amount": {"amount": {"amount": {"amount": "1"}}}}}});
+        for (key, v) in [
+            ("price", deep),
+            ("price", json!("free")),
+            ("price", json!(true)),
+        ] {
+            assert_eq!(priced(key, v), (None, None, None));
+        }
+        assert_eq!(scaled(5, 0).as_deref(), Some("5"));
+        assert_eq!(scaled(-5, 3).as_deref(), Some("-0.005"));
+        assert_eq!(scaled(5, 7), None);
+    }
+
+    #[test]
+    fn salaries_read_text_schema_org_and_ranges() {
+        let s = salary(&json!("£30,000 a year")).unwrap();
+        assert_eq!(
+            (s["value_min"].as_str(), s["rate_type"].as_str()),
+            (Some("30000"), Some("annual"))
+        );
+        let s = salary(&json!({"@type": "MonetaryAmount", "currency": "USD", "value": {"@type": "QuantitativeValue", "minValue": 50, "maxValue": 70, "unitText": "HOUR"}})).unwrap();
+        assert_eq!(
+            (
+                s["value_min"].as_str(),
+                s["value_max"].as_str(),
+                s["rate_type"].as_str()
+            ),
+            (Some("50"), Some("70"), Some("hourly"))
+        );
+        let s = salary(
+            &json!({"min": 30000, "max": "40,000", "currency": "GBP", "period": "per annum"}),
+        )
+        .unwrap();
+        assert_eq!(
+            (
+                s["value_min"].as_str(),
+                s["value_max"].as_str(),
+                s["currency"].as_str()
+            ),
+            (Some("30000"), Some("40000"), Some("GBP"))
+        );
+        // One end gives both; a period it can't name is none.
+        let s = salary(&json!({"to": 9, "per": "fortnight"})).unwrap();
+        assert_eq!(
+            (s["value_min"].as_str(), s["rate_type"].as_str()),
+            (Some("9"), None)
+        );
+        assert_eq!(salary(&json!({"currency": "GBP"})), None);
+    }
+
+    #[test]
+    fn rates_are_named_by_the_period_they_mention() {
+        for (p, want) in [
+            ("Per Hour", Some("hourly")),
+            ("daily", Some("daily")),
+            ("weekly", Some("weekly")),
+            ("Monthly", Some("monthly")),
+            ("per annum", Some("annual")),
+            ("fortnight", None),
+        ] {
+            assert_eq!(rate(p), want, "{p}");
+        }
+    }
+}

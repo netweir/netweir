@@ -1587,4 +1587,75 @@ mod tests {
         assert_eq!(read("1234567890", true), None);
         assert_eq!(read("Order 20261001123 shipped", true), None);
     }
+
+    #[test]
+    fn numeric_dates_with_mixed_or_spaced_separators_arent_dates() {
+        for text in [
+            "12/10-2026",
+            "12-10/2026",
+            "12 /10/2026",
+            "12/ 10/2026",
+            "12/10 /2026",
+            "12/10/ 2026",
+            "12/10:2026",
+            "12/10/2026/1",
+            "1234567890/10/2026",
+        ] {
+            assert_eq!(read(text, true), None, "{text:?}");
+        }
+        // Dots may have spaces after them.
+        assert_eq!(
+            read("12. 10. 2026", true).map(|e| (e.0, e.1, e.2)),
+            Some((2026, 10, 12))
+        );
+    }
+
+    #[test]
+    fn day_and_month_names_out_of_range_arent_dates() {
+        for text in [
+            "31 Feb 2026",
+            "0 Oct 2026",
+            "12 Oct 10000",
+            "12th Oct 26th",
+            "Oct 123 2026",
+        ] {
+            assert_eq!(read(text, true), None, "{text:?}");
+        }
+        assert_eq!(read("29 Feb 2028", true).map(|e| (e.1, e.2)), Some((2, 29)));
+    }
+
+    #[test]
+    fn times_that_arent_times_are_refused_and_meridiems_read() {
+        assert_eq!(read("2026-10-12 24:00", true), None);
+        assert_eq!(read("2026-10-12 12:60", true), None);
+        assert_eq!(read("2026-10-12 9 : 30", true), None);
+        assert_eq!(
+            read("2026-10-12 9:30 p.m.", true).map(|e| (e.3, e.4)),
+            Some((21, 30))
+        );
+        assert_eq!(
+            read("2026-10-12 9:30 p.m", true).map(|e| (e.3, e.4)),
+            Some((21, 30))
+        );
+        assert_eq!(read("2026-10-12 9:30 p.x.", true), None);
+        assert_eq!(
+            read("2026-10-12 9:30:15 +02:00", true).map(|e| (e.5, e.7)),
+            Some((15, Zone::Offset(2 * H)))
+        );
+        // Two zones, or one before the date, aren't understood.
+        assert_eq!(read("2026-10-12 9:30 +02:00 +03:00", true), None);
+    }
+
+    #[test]
+    fn text_that_isnt_a_date_at_all_is_none() {
+        for text in [
+            "",
+            "   ",
+            "hello there",
+            &"9".repeat(300),
+            "12 Oct 2026 and then some words",
+        ] {
+            assert_eq!(read(text, true), None, "{text:?}");
+        }
+    }
 }

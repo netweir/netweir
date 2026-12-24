@@ -1524,4 +1524,124 @@ mod tests {
             pairs(&[("content-length", "1234")])
         );
     }
+
+    fn file_of(dir: &Path, name: &str, bytes: &[u8]) -> (File, u64) {
+        let path = dir.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
+        (file, bytes.len() as u64)
+    }
+
+    fn warc_record(body: &str) -> String {
+        format!(
+            "WARC/1.1\r\nWARC-Type: resource\r\nContent-Length: {}\r\n\r\n{body}\r\n\r\n",
+            body.len()
+        )
+    }
+
+    #[test]
+    fn a_plain_warc_is_cut_back_to_its_last_whole_record() {
+        let dir = temp_dir("records");
+        let two = warc_record("first") + &warc_record("second");
+        let (mut f, len) = file_of(&dir, "whole.warc", two.as_bytes());
+        assert_eq!(whole_records(&mut f, len).unwrap(), Some(len));
+        // The second record cut off in its body, or in its head.
+        let first = warc_record("first").len() as u64;
+        let (mut f, len) = file_of(&dir, "body.warc", &two.as_bytes()[..two.len() - 5]);
+        assert_eq!(whole_records(&mut f, len).unwrap(), Some(first));
+        let (mut f, len) = file_of(&dir, "head.warc", &two.as_bytes()[..first as usize + 12]);
+        assert_eq!(whole_records(&mut f, len).unwrap(), Some(first));
+        // A record that isn't one, or whose length is wrong, isn't a torn
+        // write: nothing is kept.
+        let (mut f, len) = file_of(
+            &dir,
+            "other.warc",
+            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi\r\n\r\n",
+        );
+        assert_eq!(whole_records(&mut f, len).unwrap(), None);
+        let wrong = "WARC/1.1\r\nContent-Length: 2\r\n\r\nhello\r\n\r\n";
+        let (mut f, len) = file_of(&dir, "wrong.warc", wrong.as_bytes());
+        assert_eq!(whole_records(&mut f, len).unwrap(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_gzipped_warc_is_cut_back_to_its_last_whole_member() {
+        use std::io::Write as _;
+        let dir = temp_dir("members");
+        let member = |body: &str| {
+            let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            gz.write_all(warc_record(body).as_bytes()).unwrap();
+            gz.finish().unwrap()
+        };
+        let first = member("first");
+        let mut both = first.clone();
+        both.extend(member("second"));
+        let (mut f, len) = file_of(&dir, "whole.warc.gz", &both);
+        assert_eq!(whole_members(&mut f, len).unwrap(), Some(len));
+        // The second member cut short: the first stays.
+        let (mut f, len) = file_of(&dir, "torn.warc.gz", &both[..both.len() - 7]);
+        assert_eq!(
+            whole_members(&mut f, len).unwrap(),
+            Some(first.len() as u64)
+        );
+        // Garbage after a whole member isn't a member being written.
+        let mut junk = first.clone();
+        junk.extend([
+            0x1f, 0x8b, 0x08, 0, 0, 0, 0, 0, 0, 0xff, 0xde, 0xad, 0xbe, 0xef,
+        ]);
+        junk.extend(member("after"));
+        let (mut f, len) = file_of(&dir, "junk.warc.gz", &junk);
+        assert_eq!(whole_members(&mut f, len).unwrap(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_har_file_is_cut_back_to_its_last_whole_entry() {
+        let dir = temp_dir("entries");
+        let mut har = HAR_START.to_vec();
+        har.extend_from_slice(br#""version":"1"},"entries":["#);
+        har.extend_from_slice(b"\n{\"a\":1},\n{\"b\":2}");
+        let whole = har.len() as u64;
+        let mut closed = har.clone();
+        closed.extend_from_slice(FOOT);
+        // Closed: the foot comes off and the entries stay.
+        let (mut f, len) = file_of(&dir, "closed.har", &closed);
+        assert_eq!(whole_entries(&mut f, len).unwrap(), (whole, true));
+        // A last entry cut off part way goes, with its comma.
+        let mut torn = har.clone();
+        torn.extend_from_slice(b",\n{\"c\":");
+        let (mut f, len) = file_of(&dir, "torn.har", &torn);
+        assert_eq!(whole_entries(&mut f, len).unwrap(), (whole, true));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_archive_in_a_directory_that_isnt_there_is_refused_at_once() {
+        let dir = temp_dir("nodir");
+        let missing = dir.join("nowhere").join("crawl.warc");
+        let refused = Archive::new(Some(&missing), None, false).unwrap_err();
+        assert!(refused.contains("doesn't exist"), "{refused}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn appending_refuses_a_file_that_isnt_an_archive_and_takes_an_empty_one() {
+        let dir = temp_dir("append");
+        let (warc, har) = (dir.join("a.warc"), dir.join("a.har"));
+        std::fs::write(&warc, "not a WARC file").unwrap();
+        let refused = Archive::new(Some(&warc), None, true).unwrap_err();
+        assert!(refused.contains("a.warc"), "{refused}");
+        // An empty file, or none at all, is a fresh start.
+        std::fs::write(&warc, "").unwrap();
+        assert!(Archive::new(Some(&warc), Some(&har), true).is_ok());
+        // A directory where the file should be can't be read.
+        let refused = check_start(&dir, b"WARC/").unwrap_err();
+        assert!(refused.contains("can't read"), "{refused}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
