@@ -2,7 +2,8 @@ name: coverage
 
 # How much of the code the tests run: the Rust crates, measured across
 # both suites (cargo's tests and the Python tests driving the extension),
-# and the Python package. On each push to main, and on a pull request
+# on Chrome and again on Firefox, with the http3 feature's tests, and the
+# Python package. On each push to main, and on a pull request
 # that changes this file, so a change to it is tried before it lands.
 on:
   push:
@@ -20,7 +21,7 @@ env:
 jobs:
   coverage:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       NETWEIR_REQUIRE_CHROME: "1"
       NETWEIR_REQUIRE_REDIS: "1"
@@ -39,6 +40,18 @@ jobs:
         with:
           python-version: "3.14"
       - run: uv sync --group dev
+      # NSS for the http3 feature, as ci.yml's http3 job builds and caches it.
+      - name: NSS's build tools
+        run: |
+          uv tool install gyp-next==0.22.4
+          uv tool install ninja==1.13.0
+          uv tool dir --bin >> "$GITHUB_PATH"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/nss/x86_64-unknown-linux-gnu
+          key: nss-x86_64-unknown-linux-gnu-${{ hashFiles('scripts/nss.sh') }}
+      - name: NSS
+        run: scripts/nss.sh x86_64-unknown-linux-gnu
       # As in ci.yml's test job.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends redis-server
@@ -57,6 +70,17 @@ jobs:
           asyncio.run(start())'
           cargo test --workspace --exclude netweir-py
           uv run coverage run --source=netweir -m pytest -q
+          # The http3 job's tests. Some compare timings, which an
+          # instrumented debug build can miss: a failure is a warning here,
+          # where ci.yml holds them to it, so the report still comes out.
+          cargo test -p netweir-core --features http3 --lib --test http3 --test http3_chrome --test http3_safari --test http3_ech --test ech_tcp --test fingerprint --test tls_retry \
+            || echo "::warning::http3 tests failed under coverage; ci.yml's http3 job is the one that counts"
+          # ci.yml's firefox job: Chrome's browser suites again, on Firefox.
+          uv run netweir install firefox
+          NETWEIR_TEST_ENGINE=firefox NETWEIR_REQUIRE_FIREFOX=1 cargo test --no-fail-fast -p netweir-browser --test actions --test page --test events --test steps --test network --test storage \
+            || echo "::warning::Firefox suites failed under coverage; ci.yml's firefox job is the one that counts"
+          NETWEIR_TEST_ENGINE=firefox NETWEIR_REQUIRE_FIREFOX=1 uv run coverage run --append --source=netweir -m pytest -q tests/test_browser.py tests/test_crawl_browser.py \
+            || echo "::warning::Firefox Python tests failed under coverage; ci.yml's firefox job is the one that counts"
           cargo llvm-cov report --summary-only | tee rust.txt
           cargo llvm-cov report --lcov --output-path rust.lcov
           uv run coverage report | tee python.txt
