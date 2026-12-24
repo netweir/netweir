@@ -444,4 +444,52 @@ mod tests {
         }
         assert_eq!(guess(b"<p>caf\xe9"), detector(b"<p>caf\xe9"));
     }
+
+    #[test]
+    fn encoding_round_trips_through_every_byte_order() {
+        let text = "Zoë € 𝄞";
+        for name in ["UTF-16LE", "utf-16be", "UTF-32", "utf-32-be"] {
+            let bytes = encode(text, name).unwrap();
+            assert_eq!(decode(&bytes, None), text, "{name}");
+        }
+        // Text the encoding can't hold, and a name that isn't an encoding.
+        // (`iso-8859-1` is windows-1252 to a browser, which has €.)
+        assert_eq!(encode("€", "iso-8859-1"), Some(vec![0x80]));
+        assert_eq!(encode("€", "koi8-r"), None);
+        assert_eq!(encode("x", "no-such-encoding"), None);
+        assert_eq!(encode("Zoë", "windows-1252"), Some(b"Zo\xeb".to_vec()));
+    }
+
+    #[test]
+    fn a_meta_charset_is_read_however_it_is_quoted_or_spaced() {
+        let name = |head: &str| encoding_name(format!("{head}<p>x</p>").as_bytes(), None);
+        assert_eq!(name(r#"<meta charset = "windows-1251">"#), "windows-1251");
+        assert_eq!(name("<meta charset=koi8-r/>"), "KOI8-R");
+        assert_eq!(
+            name(r#"<meta http-equiv="Content-Type" content="text/html; charset= 'ISO-8859-2' ">"#),
+            "ISO-8859-2"
+        );
+        assert_eq!(
+            name(r#"<meta content="text/html;charset=shift_jis" http-equiv=content-type>"#),
+            "Shift_JIS"
+        );
+        // A page read as ASCII here can't be UTF-16, whatever it claims.
+        assert_eq!(name(r#"<meta charset="utf-16le">"#), "UTF-8");
+        // `data-charset` isn't `charset`.
+        assert_eq!(name(r#"<meta data-charset="koi8-r">"#), "UTF-8");
+    }
+
+    #[test]
+    fn a_meta_tags_content_is_found_by_its_name() {
+        let page = br#"<head><meta property="name" content="no"><meta name = "ROBOTS" content="NoIndex, Follow"></head>"#;
+        assert_eq!(
+            meta_content(page, "robots").as_deref(),
+            Some("NoIndex, Follow")
+        );
+        assert_eq!(meta_content(page, "description"), None);
+        assert_eq!(
+            meta_content(b"<meta name=robots content=noai>", "robots").as_deref(),
+            Some("noai")
+        );
+    }
 }

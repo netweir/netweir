@@ -604,3 +604,110 @@ fn small_misreads_stay_fixed() {
     );
     assert_eq!(got["number_of_bedrooms"], 2);
 }
+
+fn business(html: &str, url: &str) -> netweir_dom::auto::Extracted {
+    let doc = Document::parse(html);
+    let url = url::Url::parse(url).unwrap();
+    extract(
+        Schema::BusinessPlace,
+        doc.root(),
+        Some(&url),
+        None,
+        Civil::date(2026, 10, 27),
+    )
+}
+
+fn field<'e>(item: &'e netweir_dom::auto::Extracted, name: &str) -> &'e serde_json::Value {
+    &item.fields.iter().find(|(f, _)| *f == name).unwrap().1
+}
+
+#[test]
+fn a_page_listing_branches_isnt_one_branchs_page() {
+    let html = r#"<script type="application/ld+json">[
+        {"@context":"https://schema.org","@type":"LocalBusiness","name":"Lumo Leeds",
+         "url":"https://lumo.example/leeds","address":"1 Iron St, Leeds"},
+        {"@context":"https://schema.org","@type":"LocalBusiness","name":"Lumo York",
+         "url":"https://lumo.example/york","address":"2 Iron St, York"}]</script>"#;
+    let got = business(html, "https://lumo.example/branches");
+    assert_eq!(field(&got, "name"), "Lumo Leeds");
+    assert!(got.probability <= 0.3, "{}", got.probability);
+}
+
+#[test]
+fn facebook_business_tags_give_the_address_and_phone() {
+    let html = r#"<head><meta property="og:type" content="business.business">
+        <meta property="og:title" content="Lumo Bakery">
+        <meta property="business:contact_data:street_address" content="1 Iron St">
+        <meta property="business:contact_data:locality" content="Leeds">
+        <meta property="business:contact_data:postal_code" content="LS1 1AA">
+        <meta property="business:contact_data:country_name" content="UK">
+        <meta property="business:contact_data:phone_number" content="+44 113 000 0000">
+        <meta property="place:location:latitude" content="53.8">
+        <meta property="place:location:longitude" content="-1.55"></head>"#;
+    let got = business(html, "https://lumo.example/");
+    assert_eq!(field(&got, "name"), "Lumo Bakery");
+    assert_eq!(field(&got, "telephone"), "+44 113 000 0000");
+    let address = field(&got, "address");
+    assert_eq!(address["address_raw"], "1 Iron St, Leeds, LS1 1AA, UK");
+    assert_eq!(address["latitude"], 53.8);
+    assert!(
+        (0.55..0.9).contains(&got.probability),
+        "{}",
+        got.probability
+    );
+}
+
+#[test]
+fn a_hotels_structured_data_fills_its_place_fields() {
+    let html = r#"<script type="application/ld+json">{"@context":"https://schema.org",
+        "@type":["Hotel","LocalBusiness"],"name":"Iron House",
+        "address":{"@type":"PostalAddress","streetAddress":"3 Iron St","addressLocality":"Leeds"},
+        "servesCuisine":["Breakfast","Breakfast","Hotel"],
+        "hasMap":{"url":"/map"},
+        "photo":["/img/front.jpg"],
+        "amenityFeature":[
+          {"name":"Wifi","value":true},{"name":"Pool","value":"false"},
+          {"name":"Parking","value":"TRUE"},{"name":"Views","value":"lovely"}],
+        "starRating":{"ratingValue":"4"},
+        "containedInPlace":{"name":"Leeds Dock"},
+        "openingHours":"Mo-Su 07:00-23:00",
+        "telephone":"0113 000 0001","priceRange":"££",
+        "url":"https://ironhouse.example/",
+        "potentialAction":{"@type":"ReserveAction","name":"Book",
+          "target":{"urlTemplate":"/book"}}}</script>"#;
+    let got = business(html, "https://travel.example/leeds/iron-house");
+    assert_eq!(
+        field(&got, "categories"),
+        &serde_json::json!(["Hotel", "Breakfast"])
+    );
+    assert_eq!(field(&got, "map"), "https://travel.example/map");
+    assert!(field(&got, "images").to_string().contains("front.jpg"));
+    // A value that isn't yes or no isn't a feature's value.
+    assert_eq!(
+        field(&got, "amenity_features"),
+        &serde_json::json!([
+            {"name": "Wifi", "value": true},
+            {"name": "Pool", "value": false},
+            {"name": "Parking", "value": true}
+        ])
+    );
+    assert_eq!(field(&got, "star_rating")["rating_value"], 4.0);
+    assert_eq!(field(&got, "contained_in_place")["name"], "Leeds Dock");
+    assert_eq!(field(&got, "opening_hours").as_array().unwrap().len(), 7);
+    assert_eq!(field(&got, "price_range"), "££");
+    // Its own site, on another host from the listing page.
+    assert_eq!(field(&got, "website"), "https://ironhouse.example/");
+    assert_eq!(
+        field(&got, "reservation_action"),
+        &serde_json::json!({"name": "Book", "url": "https://travel.example/book"})
+    );
+}
+
+#[test]
+fn a_places_url_on_the_pages_own_site_isnt_its_website() {
+    let html = r#"<script type="application/ld+json">{"@context":"https://schema.org",
+        "@type":"Restaurant","name":"Lumo","url":"https://lumo.example/",
+        "address":"1 Iron St"}</script>"#;
+    let got = business(html, "https://lumo.example/");
+    assert_eq!(field(&got, "website"), &serde_json::Value::Null);
+}

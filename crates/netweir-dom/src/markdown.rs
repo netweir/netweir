@@ -1635,4 +1635,116 @@ fn f() {}
         let html = "<ul><li>a<table><tr><td>1<td>2</table></li></ul><blockquote>q</blockquote>";
         assert_eq!(md(html), md(html));
     }
+
+    #[test]
+    fn a_closed_dialog_is_left_out_and_an_open_one_kept() {
+        let out = md(
+            "<p>Body</p><dialog><p>Sign up to our newsletter</p></dialog>\
+             <dialog open><p>Your order is placed</p></dialog>",
+        );
+        assert!(!out.contains("newsletter"), "{out}");
+        assert!(out.contains("Your order is placed"), "{out}");
+    }
+
+    #[test]
+    fn hidden_widgets_go_but_folded_answers_stay() {
+        let out = md("<p>Body</p>\
+             <div hidden aria-modal=\"true\"><p>Accept cookies?</p></div>\
+             <div style=\"display: none\" role=\"alertdialog\"><p>Session expired</p></div>\
+             <div style=\"VISIBILITY:hidden\" role=\"tooltip\"><p>Copied</p></div>\
+             <div class=\"faq-answer hidden\"><p>Returns are free for 30 days.</p></div>\
+             <div aria-hidden=\"true\" role=\"tabpanel\"><p>Specifications tab</p></div>");
+        for gone in ["Accept cookies", "Session expired", "Copied"] {
+            assert!(!out.contains(gone), "{gone}: {out}");
+        }
+        for kept in ["Returns are free", "Specifications tab"] {
+            assert!(out.contains(kept), "{kept}: {out}");
+        }
+    }
+
+    #[test]
+    fn a_class_that_shows_it_again_on_wide_screens_doesnt_hide() {
+        // Utility CSS writes "only on wide screens" as hidden plus a
+        // breakpoint class; the text is there for most readers.
+        let out = md(
+            "<p>Body</p><nav class=\"d-none d-lg-flex\"><a href=\"/a\">Shop</a></nav>\
+             <nav class=\"hidden md:block\"><a href=\"/b\">Sale</a></nav>\
+             <nav class=\"d-none\"><a href=\"/c\">Gone</a></nav>",
+        );
+        assert!(!out.contains("Gone"), "{out}");
+        assert!(hidden_by_class("is-hidden u-x"));
+        assert!(!hidden_by_class("d-none d-lg-flex"));
+        assert!(!hidden_by_class("hidden md:block"));
+        assert!(!hidden_by_class("shown"));
+    }
+
+    #[test]
+    fn a_data_uri_image_has_no_link_to_keep() {
+        let out = md("<p><img alt=\"Logo\" src=\"data:image/png;base64,AAAA\"> Text</p>");
+        assert!(!out.contains("data:"), "{out}");
+        assert!(out.contains("Text"), "{out}");
+    }
+
+    #[test]
+    fn code_with_backticks_in_it_gets_a_longer_fence() {
+        assert_eq!(md("<p><code>a `b` c</code></p>"), "``a `b` c``");
+        // A backtick at either end needs a space so the fence still reads.
+        assert_eq!(md("<p><code>`tick</code></p>"), "`` `tick ``");
+        assert_eq!(
+            md("<p>run<code> ls  -la </code>now</p>"),
+            "run `ls -la` now"
+        );
+        assert_eq!(md("<p>x<code> </code>y</p>"), "x y");
+    }
+
+    #[test]
+    fn emphasis_starting_with_punctuation_needs_room_to_open() {
+        // `a*(b)*c` isn't emphasis in Markdown, so the HTML is kept.
+        assert_eq!(md("<p>a<em>(b)</em>c</p>"), "a<em>(b)</em>c");
+        assert_eq!(md("<p>a <em>(b)</em> c</p>"), "a *(b)* c");
+    }
+
+    #[test]
+    fn line_starts_that_arent_markup_stay_plain() {
+        assert_eq!(md("<p>+</p>"), "\\+");
+        assert_eq!(md("<p>===</p>"), "\\===");
+        assert_eq!(md("<p>3) third</p>"), "3\\) third");
+        // Ten digits are too many for a list number.
+        assert_eq!(md("<p>1234567890. x</p>"), "1234567890. x");
+        assert_eq!(md("<p>4.5 stars</p>"), "4.5 stars");
+        // A line of dashes and pipes would turn the line above into a table.
+        assert_eq!(md("<p>a | b<br>--- | ---</p>"), "a | b\\\n--- \\| ---");
+    }
+
+    #[test]
+    fn an_ampersand_is_escaped_only_where_it_reads_as_an_entity() {
+        assert_eq!(
+            md("<p>AT&amp;T; Q&amp;A &amp;#38; x &amp; y</p>"),
+            "AT\\&T; Q&A \\&#38; x & y"
+        );
+    }
+
+    #[test]
+    fn a_code_blocks_language_comes_from_its_class() {
+        assert_eq!(
+            md("<pre><code class=\"language-c++\">x++;</code></pre>"),
+            "```c++\nx++;\n```"
+        );
+        assert_eq!(
+            md("<pre class=\"highlight-js\"><code>a()</code></pre>"),
+            "```js\na()\n```"
+        );
+        assert_eq!(
+            md("<pre><code class=\"lang-none\">plain</code></pre>"),
+            "```\nplain\n```"
+        );
+    }
+
+    #[test]
+    fn a_one_column_table_is_read_as_blocks() {
+        let out =
+            md("<table><tr><td><p>First</p></td></tr><tr><td><p>Second</p></td></tr></table>");
+        assert!(!out.contains('|'), "{out}");
+        assert!(out.contains("First") && out.contains("Second"), "{out}");
+    }
 }

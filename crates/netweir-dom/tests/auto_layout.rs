@@ -633,3 +633,48 @@ fn a_jobs_linked_facts_are_its_own() {
     assert_ne!(get(&item, "job_location"), &Value::Null);
     assert_ne!(get(&item, "base_salary"), &Value::Null);
 }
+
+#[test]
+fn a_home_page_menu_skips_languages_footers_and_account_links() {
+    let html = r#"<html><body><header><nav class="megamenu">
+      <a href="/c/lamps">Lamps</a><a href="/c/rugs/">Rugs</a>
+      <a href="/fr">Français</a><a href="/en-gb">English</a>
+      <a href="/my-orders">My orders</a><a href="/help-centre">Help centre</a>
+      <a href="/c/lamps">Lamps</a><a href="/c/all">Everything you could want for every room in the house, and then some more</a>
+      <a href="">Empty</a><a href="/wishlist/add?id=3">Save</a>
+      </nav>
+      <div class="language-picker"><ul><li><a href="/de">Deutsch</a></li></ul></div>
+      <a hreflang="es" href="/es/">Español</a></header>
+      <main><h1>Welcome</h1><p>Light, warmth, comfort.</p></main>
+      <div class="site-footer"><nav><a href="/c/gift-cards">Gift cards</a></nav></div>
+      </body></html>"#;
+    let found = subcategories(html, "https://shop.example/index.php");
+    let names: Vec<&str> = found.iter().map(|(_, n)| n.as_str()).collect();
+    assert_eq!(names, ["Lamps", "Rugs"]);
+}
+
+#[test]
+fn a_departments_list_away_from_home_is_marked_but_product_lists_arent() {
+    let html = r#"<html><body><h1>Lighting</h1>
+      <div aria-label="Shop by department"><ul>
+        <li><a href="/d/garden">Garden</a></li><li><a href="/d/kitchen">Kitchen</a></li></ul></div>
+      <section class="featured-products"><ul>
+        <li><a href="/d/sale">Sale picks</a></li></ul></section>
+      <nav class="main-menu"><a href="/d/offices">Offices</a></nav>
+      </body></html>"#;
+    let found = subcategories(html, "https://shop.example/lighting");
+    let names: Vec<&str> = found.iter().map(|(_, n)| n.as_str()).collect();
+    // Away from home, a menu isn't the page's categories.
+    assert_eq!(names, ["Garden", "Kitchen"]);
+}
+
+#[test]
+fn another_sort_of_the_page_isnt_a_category_but_another_filter_is() {
+    let html = r#"<html><body><h1>Lamps</h1>
+      <ul class="categories">
+        <li><a href="/c/lamps?sort=price">Price</a></li>
+        <li><a href="/c/lamps?colour=red">Red lamps</a></li></ul></body></html>"#;
+    let found = subcategories(html, "https://shop.example/c/lamps");
+    let names: Vec<&str> = found.iter().map(|(_, n)| n.as_str()).collect();
+    assert_eq!(names, ["Red lamps"]);
+}

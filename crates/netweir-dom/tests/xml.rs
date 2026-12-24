@@ -1272,3 +1272,41 @@ fn recovering_from_runs_of_bad_markup_takes_linear_time() {
     let (doc, _) = recovered(&format!("<r>{} x</r>", "<".repeat(10)));
     assert_eq!(xpath(&doc, "/r/text()"), [format!("{} x", "<".repeat(10))]);
 }
+
+#[test]
+fn namespace_and_instruction_mistakes_are_named() {
+    for (xml, says) in [
+        ("<a xmlns:xmlns='urn:x'/>", "xmlns prefix can't be declared"),
+        (
+            "<a xmlns:p='http://www.w3.org/2000/xmlns/'/>",
+            "can't be declared as a namespace",
+        ),
+        (
+            "<a xmlns:x='http://www.w3.org/XML/1998/namespace'/>",
+            "xml prefix",
+        ),
+        ("<!DOCTYPE a><!DOCTYPE a><a/>", "only have one DOCTYPE"),
+        ("<a><?XML x?></a>", "only come at the very start"),
+        (
+            "<a><?1x data?></a>",
+            "isn't a valid processing instruction target",
+        ),
+    ] {
+        let e = bad(xml);
+        assert!(e.reason.contains(says), "{xml:?}: {e}");
+    }
+    // XML 1.1 may undeclare a prefix, which 1.0 can't.
+    assert!(
+        netweir_dom::Document::parse_xml("<?xml version='1.1'?><a xmlns:p='u'><b xmlns:p=''/></a>")
+            .is_ok()
+    );
+    assert!(netweir_dom::Document::parse_xml("<a xmlns:p='u'><b xmlns:p=''/></a>").is_err());
+}
+
+#[test]
+fn an_instruction_inside_the_root_is_kept() {
+    let doc = netweir_dom::Document::parse_xml("<?pi before?><a><?keep  this ?></a><?pi after?>")
+        .unwrap();
+    let out = doc.root().html();
+    assert!(out.contains("<?keep this ?>"), "{out}");
+}

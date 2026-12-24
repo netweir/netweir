@@ -1483,4 +1483,196 @@ mod tests {
         );
         assert_eq!(el(r#"<span id=x></span>"#, FieldKind::Text), None);
     }
+
+    #[test]
+    fn weekdays_are_read_from_short_long_and_schema_org_names() {
+        assert_eq!(weekday("Mo"), Some(0));
+        assert_eq!(weekday("Tues"), Some(1));
+        assert_eq!(weekday("Weds."), Some(2));
+        assert_eq!(weekday("Thurs"), Some(3));
+        assert_eq!(weekday("https://schema.org/Saturday"), Some(5));
+        // One letter could be Tuesday or Thursday; a misspelling isn't a day.
+        assert_eq!(weekday("T"), None);
+        assert_eq!(weekday("Thursd"), None);
+        // A range runs on past Sunday into Monday.
+        assert_eq!(weekdays("Fr-Mo"), Some(vec![4, 5, 6, 0]));
+        assert_eq!(weekdays("Mon – Wed, Sat"), Some(vec![0, 1, 2, 5]));
+        assert_eq!(weekdays("Mo, holidays"), None);
+        assert_eq!(weekdays(" , "), None);
+    }
+
+    #[test]
+    fn clock_times_in_twelve_and_twenty_four_hours() {
+        assert_eq!(clock("9").as_deref(), Some("09:00:00"));
+        assert_eq!(clock("17:30:15").as_deref(), Some("17:30:15"));
+        assert_eq!(clock("5.30 pm").as_deref(), Some("17:30:00"));
+        assert_eq!(clock("12am").as_deref(), Some("00:00:00"));
+        assert_eq!(clock("12 p.m.").as_deref(), Some("12:00:00"));
+        // Midnight at the end of a day, and nothing past it.
+        assert_eq!(clock("24:00").as_deref(), Some("24:00:00"));
+        assert_eq!(clock("24:30"), None);
+        assert_eq!(clock("0am"), None);
+        assert_eq!(clock("13pm"), None);
+        assert_eq!(clock("9:60"), None);
+        assert_eq!(clock("9:00:61"), None);
+        assert_eq!(clock("noon"), None);
+    }
+
+    #[test]
+    fn opening_hours_from_specifications_and_text() {
+        let spec = json!([
+            {"dayOfWeek": ["https://schema.org/Monday", "Tuesday"], "opens": "09:00", "closes": "17:00"},
+            // No closing time: left out, not guessed.
+            {"dayOfWeek": "Wednesday", "opens": "09:00"},
+            {"dayOfWeek": ["Holiday"], "opens": "10:00", "closes": "12:00"}
+        ]);
+        let hours = opening_hours(&spec).unwrap();
+        let days: Vec<&str> = hours
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|h| h["day_of_week"].as_str().unwrap())
+            .collect();
+        assert_eq!(days, ["Monday", "Tuesday"]);
+        assert_eq!(hours[0]["closes"], "17:00:00");
+        let text = opening_hours(&json!("Mo-Fr 09:00-17:30, Sa 10:00-14:00, Su closed")).unwrap();
+        assert_eq!(text.as_array().unwrap().len(), 6);
+        assert_eq!(text[5]["day_of_week"], "Saturday");
+        assert_eq!(text[5]["opens"], "10:00:00");
+        assert_eq!(opening_hours(&json!("by appointment")), None);
+        assert_eq!(opening_hours(&json!(null)), None);
+    }
+
+    #[test]
+    fn a_table_row_of_hours_needs_days_and_two_times() {
+        let row = hours_row("Mon - Fri:", "9am to 5.30pm");
+        assert_eq!(row.len(), 5);
+        assert_eq!(row[0]["opens"], "09:00:00");
+        assert_eq!(row[4]["closes"], "17:30:00");
+        assert_eq!(row[4]["raw_day_of_week"], "Mon - Fri");
+        assert!(hours_row("Bank holidays", "10:00 - 14:00").is_empty());
+        assert!(hours_row("Sunday", "Closed").is_empty());
+        assert!(hours_row("Sunday", "from 10:00").is_empty());
+    }
+
+    #[test]
+    fn salaries_from_text_with_their_rate() {
+        let sal = |t: &str| salary(&json!(t)).unwrap();
+        let year = sal("£30k - £40k a year");
+        assert_eq!(
+            (year["value_min"].as_str(), year["value_max"].as_str()),
+            (Some("30000"), Some("40000"))
+        );
+        assert_eq!(year["rate_type"], "annual");
+        assert_eq!(year["currency"], "GBP");
+        assert_eq!(sal("$20 per hour")["rate_type"], "hourly");
+        assert_eq!(sal("€150 daily")["rate_type"], "daily");
+        assert_eq!(sal("£400/wk")["rate_type"], "weekly");
+        assert_eq!(sal("£2,000 pcm")["rate_type"], "monthly");
+        // "Posted 3 days ago" says when, not how often.
+        assert_eq!(sal("£30,000, posted 3 days ago")["rate_type"], Value::Null);
+        assert_eq!(salary(&json!("competitive")), None);
+    }
+
+    #[test]
+    fn salaries_from_monetary_amounts() {
+        let range = salary(&json!({"currency": "USD",
+            "value": {"minValue": 50000, "maxValue": 70000, "unitText": "YEAR"}}))
+        .unwrap();
+        assert_eq!(
+            (range["value_min"].as_str(), range["value_max"].as_str()),
+            (Some("50000"), Some("70000"))
+        );
+        assert_eq!(range["rate_type"], "annual");
+        assert_eq!(range["currency"], "USD");
+        let one = salary(&json!({"value": {"value": 25.5, "unitText": "HOUR"}})).unwrap();
+        assert_eq!(
+            (one["value_min"].as_str(), one["value_max"].as_str()),
+            (Some("25.5"), Some("25.5"))
+        );
+        let flat = salary(&json!({"value": "18.00", "unitText": "HOUR"})).unwrap();
+        assert_eq!(flat["value_min"], "18.00");
+        assert_eq!(flat["rate_type"], "hourly");
+        assert_eq!(salary(&json!({"value": {"unitText": "YEAR"}})), None);
+        assert_eq!(salary(&json!({"currency": "USD"})), None);
+        assert_eq!(salary(&json!(40000)), None);
+    }
+
+    #[test]
+    fn areas_in_metres_feet_and_acres() {
+        let area_of = |v: Value| {
+            area(&v).map(|a| {
+                (
+                    a["value"].as_f64().unwrap(),
+                    a["unit_code"].as_str().unwrap().to_string(),
+                )
+            })
+        };
+        assert_eq!(
+            area_of(json!({"value": 120, "unitCode": "MTK"})),
+            Some((120.0, "SQMT".into()))
+        );
+        assert_eq!(
+            area_of(json!({"value": "2", "unitText": "acres"})),
+            Some((2.0, "ACRE".into()))
+        );
+        assert_eq!(area_of(json!("1,250 sq ft")), Some((1250.0, "SQFT".into())));
+        assert_eq!(area_of(json!("85,5 m²")), Some((85.5, "SQMT".into())));
+        assert_eq!(area_of(json!("1.250,5 m2")), Some((1250.5, "SQMT".into())));
+        assert_eq!(area_of(json!("1.250 sqm")), Some((1250.0, "SQMT".into())));
+        assert_eq!(area_of(json!("0.5 acres")), Some((0.5, "ACRE".into())));
+        // Nothing, or a unit it doesn't know, isn't an area.
+        assert_eq!(area_of(json!("0 m²")), None);
+        assert_eq!(area_of(json!({"value": 3, "unitText": "hectares"})), None);
+        assert_eq!(area_of(json!("a big garden")), None);
+    }
+
+    #[test]
+    fn coordinates_make_an_address_or_join_one() {
+        let geo = json!({"latitude": "51,5", "longitude": -0.12});
+        let alone = with_geo(None, &geo).unwrap();
+        assert_eq!(alone["address_raw"], Value::Null);
+        assert_eq!(alone["latitude"], 51.5);
+        let street =
+            address(&json!({"streetAddress": "1 High St", "addressCountry": {"name": "UK"}}));
+        let joined = with_geo(street, &geo).unwrap();
+        assert_eq!(joined["address_raw"], "1 High St, UK");
+        assert_eq!(joined["longitude"], -0.12);
+        // Half a coordinate leaves the address as it was.
+        assert_eq!(with_geo(None, &json!({"latitude": 51.5})), None);
+        assert_eq!(with_geo(None, &json!("51.5,-0.12")), None);
+        assert_eq!(address(&json!({"name": "Shop"})), None);
+    }
+
+    #[test]
+    fn dates_keep_the_time_and_zone_they_were_given() {
+        assert_eq!(
+            iso_date(&json!("2026-10-01"), now()).as_deref(),
+            Some("2026-10-01")
+        );
+        assert_eq!(
+            iso_date(&json!("2026-10-01T09:30:00Z"), now()).as_deref(),
+            Some("2026-10-01T09:30:00Z")
+        );
+        assert_eq!(
+            iso_date(&json!("2026-10-01T09:30:00-05:30"), now()).as_deref(),
+            Some("2026-10-01T09:30:00-05:30")
+        );
+        assert_eq!(
+            iso_date(&json!("2026-10-01T09:30:00.25+02:00"), now()).as_deref(),
+            Some("2026-10-01T09:30:00.250000+02:00")
+        );
+        assert_eq!(iso_date(&json!(20261001), now()), None);
+    }
+
+    #[test]
+    fn json_numbers_as_decimal_digits() {
+        let d = |v: Value| decimal(v.as_number().unwrap());
+        assert_eq!(d(json!(1299)).as_deref(), Some("1299"));
+        assert_eq!(d(json!(u64::MAX)).as_deref(), Some("18446744073709551615"));
+        assert_eq!(d(json!(12.5)).as_deref(), Some("12.5"));
+        assert_eq!(d(json!(1e3)).as_deref(), Some("1000"));
+        // Too big to be a whole number exactly: written as Rust writes it.
+        assert_eq!(d(json!(1e20)).as_deref(), Some("100000000000000000000"));
+    }
 }

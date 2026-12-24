@@ -54,14 +54,26 @@ pub(crate) fn json_ld(elements: &[Node<'_>]) -> Vec<Value> {
     out
 }
 
-/// Open Graph (and its `article:`, `product:` and other namespaces),
+/// Open Graph (and its `article:`, `product:`, `business:` and other
+/// namespaces),
 /// Twitter card and Dublin Core `<meta>` tags. A key that appears more
 /// than once becomes a list, in order.
 pub(crate) fn meta_tags(
     elements: &[Node<'_>],
 ) -> (Map<String, Value>, Map<String, Value>, Map<String, Value>) {
-    const OPEN_GRAPH: [&str; 8] = [
-        "og:", "article:", "product:", "book:", "profile:", "music:", "video:", "fb:",
+    // `business:` and `place:` are the business.business object's
+    // (Facebook's contact_data and location).
+    const OPEN_GRAPH: [&str; 10] = [
+        "og:",
+        "article:",
+        "product:",
+        "book:",
+        "profile:",
+        "music:",
+        "video:",
+        "fb:",
+        "business:",
+        "place:",
     ];
     let (mut og, mut twitter, mut dc) = (Map::new(), Map::new(), Map::new());
     for meta in elements.iter().filter(|n| n.tag() == Some("meta")) {

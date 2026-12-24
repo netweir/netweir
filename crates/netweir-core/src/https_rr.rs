@@ -2739,4 +2739,139 @@ mod tests {
         let records = set(vec![rec(0, "a.net", &[]), rec(1, "b.net", &["h3"])]);
         assert_eq!(choose(&records, "example.com", 443, None, &|_| false), None);
     }
+
+    #[test]
+    fn hostile_names_in_an_answer_are_refused_not_followed() {
+        let name = |b: &[u8]| {
+            let mut i = 0;
+            qname_at(b, &mut i)
+        };
+        // A pointer to itself, and two pointing at each other.
+        assert_eq!(name(&[0xc0, 0x00]), Err(Fail::Bad));
+        assert_eq!(name(&[0xc0, 0x02, 0xc0, 0x00]), Err(Fail::Bad));
+        // The label types RFC 6891 left reserved, a pointer cut short, and
+        // a label longer than what's left.
+        assert_eq!(name(&[0x40, b'a', 0]), Err(Fail::Bad));
+        assert_eq!(name(&[0xc0]), Err(Fail::Bad));
+        assert_eq!(name(&[5, b'a', b'b']), Err(Fail::Bad));
+        // A pointer back to a name already read is how answers stay short.
+        let mut i = 9;
+        let b = [
+            3, b'c', b'd', b'n', 3, b'n', b'e', b't', 0, 3, b'w', b'w', b'w', 0xc0, 0,
+        ];
+        assert_eq!(qname_at(&b, &mut i).as_deref(), Ok("www.cdn.net"));
+        assert_eq!(i, b.len());
+    }
+
+    #[test]
+    fn a_name_skipped_over_is_checked_as_it_goes() {
+        let pass = |b: &[u8]| {
+            let mut i = 0;
+            pass_qname(b, &mut i).map(|()| i)
+        };
+        assert_eq!(pass(&[3, b'c', b'o', b'm', 0, 9]), Ok(5));
+        assert_eq!(pass(&[1, b'a', 0xc0, 0x00]), Ok(4));
+        assert_eq!(pass(&[1, b'a', 0xc0]), Err(Fail::Bad));
+        assert_eq!(pass(&[0x80, 0]), Err(Fail::Bad));
+        assert_eq!(pass(&[4, b'a', b'b']), Err(Fail::Bad));
+    }
+
+    #[test]
+    fn https_rdata_that_breaks_rfc_9460_is_refused() {
+        let svcb = |d: &[u8]| parse_https(u16::try_from(d.len()).unwrap(), 0, d, "owner.net");
+        // Too short to hold a priority and a name.
+        assert_eq!(svcb(&[0, 1]), Err(Fail::Bad));
+        // Keys out of order, a value past the end, an odd mandatory list,
+        // and a mandatory key nobody knows.
+        let two = |k1: u16, k2: u16| https_rdata(1, ".", &[(k1, vec![]), (k2, vec![])]);
+        // Keys a client doesn't know are skipped, so only the order counts.
+        assert!(svcb(&two(7, 8)).is_ok());
+        assert_eq!(svcb(&two(8, 7)), Err(Fail::Bad));
+        assert_eq!(svcb(&two(7, 7)), Err(Fail::Bad));
+        let mut past = https_rdata(1, ".", &[(3, vec![0x01, 0xbb])]);
+        past.truncate(past.len() - 1);
+        assert_eq!(svcb(&past), Err(Fail::Bad));
+        assert_eq!(svcb(&https_rdata(1, ".", &[(0, vec![0])])), Err(Fail::Bad));
+        assert_eq!(
+            svcb(&https_rdata(1, ".", &[(0, vec![0, 99])])),
+            Err(Fail::Bad)
+        );
+        // "." is the owner in ServiceMode, and no service in AliasMode.
+        assert_eq!(svcb(&https_rdata(1, ".", &[])).unwrap().target, "owner.net");
+        let alias = svcb(&https_rdata(0, ".", &[])).unwrap();
+        assert_eq!((alias.priority, alias.target.as_str()), (0, ""));
+    }
+
+    #[test]
+    fn mac_follows_an_alias_and_refuses_empty_or_broken_rdata() {
+        let mut ttl = 0;
+        // AliasMode to another name, with no ServiceMode record: an alias
+        // to look up next. AliasMode "." is dropped.
+        let mut answer = mac_answer();
+        answer.record(0, b"example.com.", 65, &https_rdata(0, ".", &[]), 30);
+        answer.record(0, b"example.com.", 65, &https_rdata(0, "CDN.net", &[]), 30);
+        assert_eq!(
+            answer.finish(&mut ttl),
+            Ok(Lookup::Alias {
+                name: "cdn.net".into(),
+                from_alias_mode: true
+            })
+        );
+        // No TTL seen keeps Firefox's 60 seconds.
+        let mut answer = mac_answer();
+        answer.record(0, b"a.net", 65, &https_rdata(1, ".", &[]), u32::MAX);
+        assert!(answer.finish(&mut ttl).is_ok());
+        assert_eq!(ttl, 60);
+        let mut answer = mac_answer();
+        answer.record(0, b"a.net.", 65, &[], 30);
+        assert_eq!(answer.finish(&mut ttl), Err(Fail::UnknownHost));
+        let mut answer = mac_answer();
+        answer.record(0, b"a.net.", 65, &[0, 1], 30);
+        assert_eq!(answer.finish(&mut ttl), Err(Fail::Bad));
+        assert_eq!(mac_answer().finish(&mut ttl), Err(Fail::UnknownHost));
+    }
+
+    #[test]
+    fn windows_follows_alias_mode_and_gives_up_on_a_loop() {
+        let win = |name: &str, kind: u16, data: Vec<u8>| WinRecord {
+            name: name.as_bytes().to_vec(),
+            kind,
+            ttl: 30,
+            data,
+        };
+        let mut ttl = 0;
+        // AliasMode to a name with no records of its own: an alias.
+        let list = [win("example.com", 65, https_rdata(0, "Svc.net", &[]))];
+        assert_eq!(
+            windows_records(&list, "example.com", &mut ttl),
+            Ok(Lookup::Alias {
+                name: "svc.net".into(),
+                from_alias_mode: true
+            })
+        );
+        // Through AliasMode to records: they're marked as reached that way.
+        let list = [
+            win("example.com", 65, https_rdata(0, "svc.net", &[])),
+            win("svc.net", 65, https_rdata(1, ".", &[])),
+        ];
+        assert_eq!(
+            windows_records(&list, "example.com", &mut ttl),
+            Ok(Lookup::Records(vec![rec(1, "svc.net", &[])], true))
+        );
+        // Two names pointing at each other.
+        let list = [
+            win("a.net", 5, b"b.net".to_vec()),
+            win("b.net", 5, b"a.net".to_vec()),
+        ];
+        assert_eq!(
+            windows_records(&list, "a.net", &mut ttl),
+            Err(Fail::UnknownHost)
+        );
+        // AliasMode "." only: nothing.
+        let list = [win("a.net", 65, https_rdata(0, ".", &[]))];
+        assert_eq!(
+            windows_records(&list, "a.net", &mut ttl),
+            Err(Fail::UnknownHost)
+        );
+    }
 }

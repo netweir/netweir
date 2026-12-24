@@ -1118,3 +1118,61 @@ fn relative(row: Node<'_>, n: Node<'_>) -> String {
     }
     segments.join(" > ")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Document;
+
+    #[test]
+    fn column_names_are_snake_case_and_distinct() {
+        assert_eq!(snake("Price (£)"), "price");
+        assert_eq!(snake("  Date of  birth:"), "date_of_birth");
+        assert_eq!(snake("Ünïcode Größe"), "ünïcode_größe");
+        assert_eq!(snake(&"long ".repeat(20)).chars().count(), 40);
+        let mut names: Vec<String> = ["text", "", "text", "text_2", "text", ""]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        distinct(&mut names);
+        // The third "text" can't be text_3 twice, and an unnamed column
+        // is a "column".
+        assert_eq!(
+            names,
+            ["text", "column", "text_2", "text_2_2", "text_3", "column_2"]
+        );
+    }
+
+    #[test]
+    fn links_that_go_nowhere_and_placeholder_images_are_skipped() {
+        let doc = Document::parse(
+            r##"<a href="">x</a><a href="#top">x</a><a href="JavaScript:void(0)">x</a><a href=" /p/1 ">x</a>
+            <img src="data:image/gif;base64,R0lG" data-lazy-src="/i/1.jpg"><img src=" "><img src="/i/2.jpg">"##,
+        );
+        let base = Url::parse("https://records.example/list").unwrap();
+        let links: Vec<Option<String>> = doc
+            .root()
+            .descendants()
+            .filter(|n| n.tag() == Some("a"))
+            .map(|a| link(a, Some(&base)))
+            .collect();
+        assert_eq!(
+            links,
+            [None, None, None, Some("https://records.example/p/1".into())]
+        );
+        let images: Vec<Option<(&str, &str)>> = doc
+            .root()
+            .descendants()
+            .filter(|n| n.tag() == Some("img"))
+            .map(image)
+            .collect();
+        assert_eq!(
+            images,
+            [
+                Some(("/i/1.jpg", "data-lazy-src")),
+                None,
+                Some(("/i/2.jpg", "src"))
+            ]
+        );
+    }
+}

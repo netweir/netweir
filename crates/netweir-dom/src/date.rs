@@ -1530,4 +1530,59 @@ mod tests {
         }
         assert_eq!(read(&"12 Oct 2026 ".repeat(100), false), None);
     }
+
+    #[test]
+    fn impossible_days_are_refused_and_leap_days_kept() {
+        let day = |t: &str| {
+            parse_date(t, Some(true), NOW).map(|p| (p.civil.year, p.civil.month, p.civil.day))
+        };
+        assert_eq!(day("2024-02-29"), Some((2024, 2, 29)));
+        assert_eq!(day("2000-02-29"), Some((2000, 2, 29)));
+        assert_eq!(day("1900-02-29"), None);
+        assert_eq!(day("2026-02-29"), None);
+        assert_eq!(day("2026-04-31"), None);
+        assert_eq!(day("2026-13-01"), None);
+        assert_eq!(day("2026-00-10"), None);
+    }
+
+    #[test]
+    fn impossible_times_are_refused() {
+        for t in [
+            "2026-10-01 24:00",
+            "2026-10-01 10:60",
+            "2026-10-01 10:30:61",
+            "1 Oct 2026 25:00",
+        ] {
+            assert_eq!(read(t, true), None, "{t}");
+        }
+        // Morning and afternoon with the dots written in.
+        assert_eq!(
+            read("1 Oct 2026 9.30 a.m.", true),
+            Some((2026, 10, 1, 9, 30, 0, 0, N))
+        );
+        assert_eq!(
+            read("1 Oct 2026 9:30 p.m.", true),
+            Some((2026, 10, 1, 21, 30, 0, 0, N))
+        );
+    }
+
+    #[test]
+    fn text_that_says_two_things_isnt_one_date() {
+        // Two times, two zones, or two relative days: which one is meant
+        // isn't known, so nothing is guessed.
+        for t in [
+            "2026-10-01 10:00 11:00",
+            "2026-10-01T10:00:00+02:00 +03:00",
+            "yesterday today",
+            "3 days ago 2 days ago",
+        ] {
+            assert_eq!(read(t, true), None, "{t}");
+        }
+    }
+
+    #[test]
+    fn long_runs_of_digits_arent_dates() {
+        assert_eq!(read("1234567890", true), None);
+        assert_eq!(read("Order 20261001123 shipped", true), None);
+    }
 }

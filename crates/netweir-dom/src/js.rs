@@ -1282,4 +1282,79 @@ continued', '\q']"#,
             assert_eq!(script_kind(kind), want, "{kind:?}");
         }
     }
+
+    #[test]
+    fn nuxt_state_written_any_other_way_is_left_alone() {
+        // Not an assignment, not a function, a parameter that isn't a
+        // name, a missing brace or return: no state, never a wrong one.
+        for text in [
+            "if (window.__NUXT__) start()",
+            "window.__NUXT__ = load()",
+            "window.__NUXT__ = function",
+            "window.__NUXT__ = (function(a 1){return {x:a}}(1))",
+            "window.__NUXT__ = (function(a){ {x:a}}(1))",
+            "window.__NUXT__ = (function(a){return {x:a}",
+        ] {
+            assert_eq!(nuxt(text), None, "{text}");
+        }
+        // A trailing comma after the parameters is JavaScript too.
+        assert_eq!(
+            nuxt("window.__NUXT__ = (function(a, ){return {x:a}}(1))"),
+            Some(obj(&[("x", Int(1))]))
+        );
+        // No parameters at all is still Nuxt 2's shape.
+        assert_eq!(
+            nuxt("window.__NUXT__=(function(){return {x:1}}())"),
+            Some(obj(&[("x", Int(1))]))
+        );
+        // A later mention may hold the state when the first only reads it.
+        assert_eq!(
+            nuxt("if (window.__NUXT__) {} window.__NUXT__ = {x: 2}"),
+            Some(obj(&[("x", Int(2))]))
+        );
+    }
+
+    #[test]
+    fn string_escapes_read_as_javascript_reads_them() {
+        assert_eq!(first(r#"["a\0b"]"#), Some(Array(vec![s("a\0b")])));
+        assert_eq!(first(r#"["\x41\u{1F600}"]"#), Some(Array(vec![s("A😀")])));
+        // A surrogate pair, and a lone high surrogate kept as U+FFFD.
+        assert_eq!(first(r#"["\uD83D\uDE00"]"#), Some(Array(vec![s("😀")])));
+        assert_eq!(first(r#"["\uD83Dx"]"#), Some(Array(vec![s("\u{fffd}x")])));
+        assert_eq!(
+            first(r#"["\uD83D\u0041"]"#),
+            Some(Array(vec![s("\u{fffd}A")]))
+        );
+        // A backslash before a line break continues the line.
+        assert_eq!(
+            first("[\"a\\\r\nb\", \"c\\\nd\"]"),
+            Some(Array(vec![s("ab"), s("cd")]))
+        );
+        // Hex that isn't hex is a broken literal, not a guess.
+        assert_eq!(first(r#"["\x4g"]"#), None);
+    }
+
+    #[test]
+    fn numbers_in_every_form_a_page_writes_them() {
+        assert_eq!(
+            first("[0x1F, 0o17, 0b101, -Infinity, +5, .5, 5., 1e3, 2E-2, 123456789012345678901]"),
+            Some(Array(vec![
+                Int(31),
+                Int(15),
+                Int(5),
+                Float(f64::NEG_INFINITY),
+                Int(5),
+                Float(0.5),
+                Float(5.0),
+                Float(1000.0),
+                Float(0.02),
+                BigInt("123456789012345678901".into()),
+            ]))
+        );
+        // Not numbers: a unit after the digits, an exponent with none, a
+        // lone point.
+        for text in ["[1px]", "[1e]", "[.]"] {
+            assert_eq!(first(text), None, "{text}");
+        }
+    }
 }

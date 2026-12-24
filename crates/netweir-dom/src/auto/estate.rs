@@ -527,3 +527,31 @@ fn words(n: Node<'_>) -> Option<String> {
     let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
     (!t.is_empty()).then_some(t)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::period;
+
+    #[test]
+    fn a_rents_period_is_read_as_letting_agents_write_it() {
+        for (text, want) in [
+            // schema.org's unitCode, UN/CEFACT's codes.
+            ("MON", Some("monthly")),
+            (" wee ", Some("weekly")),
+            ("ANN", Some("yearly")),
+            ("£1,250 pcm", Some("monthly")),
+            ("$2,000/mo", Some("monthly")),
+            ("£300 pw", Some("weekly")),
+            ("€450 per week", Some("weekly")),
+            ("£1,800 per quarter", Some("quarterly")),
+            ("£12,000 pa", Some("yearly")),
+            ("£12,000 p/a", Some("yearly")),
+            ("£12,000 per annum", Some("yearly")),
+            ("£350,000", None),
+            // A word that only starts like one isn't one.
+            ("£350,000 pamphlet", None),
+        ] {
+            assert_eq!(period(text), want, "{text}");
+        }
+    }
+}

@@ -437,3 +437,240 @@ fn deep_or_huge_state_costs_little() {
         assert!(started.elapsed() < std::time::Duration::from_secs(5));
     }
 }
+
+#[test]
+fn commercetools_cent_amounts_follow_their_fraction_digits() {
+    // commercetools writes money as whole minor units with the number of
+    // places beside them; a yen price has none, a dinar price three.
+    for (amount, digits, want) in [(5900, 2, "59.00"), (1250, 0, "1250"), (12345, 3, "12.345")] {
+        let item = read(
+            Schema::Product,
+            &next(&format!(
+                r#"{{"props":{{"pageProps":{{"product":{{"name":"Teapot","sku":"T1",
+                "price":{{"value":{{"centAmount":{amount},"fractionDigits":{digits},"currencyCode":"EUR"}}}}}}}}}}}}"#
+            )),
+        );
+        assert_eq!(get(&item, "price"), want, "{digits} digits");
+        assert_eq!(get(&item, "currency"), "EUR");
+    }
+}
+
+#[test]
+fn more_than_six_fraction_digits_isnt_money() {
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Teapot","sku":"T1",
+            "price":{"value":{"centAmount":5900,"fractionDigits":9}}}}}}"#,
+        ),
+    );
+    assert_eq!(get(&item, "price"), &Value::Null);
+}
+
+#[test]
+fn a_negative_price_in_cents_keeps_its_sign() {
+    // A credit or a discount line written in cents: -50 cents is -0.50,
+    // not -1.50 or 0.50.
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Voucher","sku":"V1","priceInCents":-50}}}}"#,
+        ),
+    );
+    assert_eq!(get(&item, "price"), "-0.50");
+}
+
+#[test]
+fn a_price_written_in_words_isnt_taken_for_one() {
+    let item = read(
+        Schema::Product,
+        &next(r#"{"props":{"pageProps":{"product":{"name":"Rug","sku":"R1","price":"call us"}}}}"#),
+    );
+    assert_eq!(get(&item, "price"), &Value::Null);
+}
+
+#[test]
+fn a_currency_beside_the_price_is_the_price_currency() {
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Rug","sku":"R1","price":120,"currency":"GBP"}}}}"#,
+        ),
+    );
+    assert_eq!(get(&item, "price"), "120");
+    assert_eq!(get(&item, "currency"), "GBP");
+}
+
+#[test]
+fn a_currency_symbol_apps_write_is_kept_raw() {
+    // A symbol shared by many currencies: the code stays unknown, what the
+    // page said is kept.
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Rug","sku":"R1","price":120,"currency":"$"}}}}"#,
+        ),
+    );
+    assert_eq!(get(&item, "currency_raw"), "$");
+}
+
+#[test]
+fn the_old_price_comes_from_beside_a_sale_price_or_inside_the_price() {
+    let beside = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Lamp","sku":"L1","salePrice":30,"price":45}}}}"#,
+        ),
+    );
+    assert_eq!(get(&beside, "price"), "30");
+    assert_eq!(get(&beside, "regular_price"), "45");
+    let inside = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Lamp","sku":"L1",
+            "price":{"now":30,"was":45,"currency":"GBP"}}}}}"#,
+        ),
+    );
+    assert_eq!(get(&inside, "price"), "30");
+    assert_eq!(get(&inside, "regular_price"), "45");
+    assert_eq!(
+        source(&inside, "regular_price"),
+        "js:__NEXT_DATA__.props.pageProps.product.price.was"
+    );
+    // A lower "old" price isn't an old price.
+    let lower = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Lamp","sku":"L1","salePrice":30,"price":20}}}}"#,
+        ),
+    );
+    assert_eq!(get(&lower, "regular_price"), &Value::Null);
+}
+
+#[test]
+fn availability_is_read_from_flags_and_words() {
+    for (value, want) in [
+        ("true", "InStock"),
+        ("false", "OutOfStock"),
+        (r#""IN_STOCK""#, "InStock"),
+        (r#""out-of-stock""#, "OutOfStock"),
+    ] {
+        let item = read(
+            Schema::Product,
+            &next(&format!(
+                r#"{{"props":{{"pageProps":{{"product":{{"name":"Lamp","sku":"L1","price":9,"availability":{value}}}}}}}}}"#
+            )),
+        );
+        assert_eq!(get(&item, "availability"), want, "{value}");
+    }
+}
+
+#[test]
+fn identifiers_brand_and_the_products_own_url_are_read() {
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Lamp","price":9,"sku":"L1","mpn":"M-9",
+            "ean":"4006381333931","productId":1234,"vendor":"Lumo","url":"/p/thing?ref=home"}}}}"#,
+        ),
+    );
+    assert_eq!(get(&item, "mpn"), "M-9");
+    assert_eq!(get(&item, "product_id"), "1234");
+    // Its own URL is this page's, with a tracking query, so it's this
+    // page's product; the page's address stays the item's.
+    assert_eq!(get(&item, "url"), "https://shop.example/p/thing");
+    assert!(get(&item, "gtin").to_string().contains("4006381333931"));
+    assert!(get(&item, "brand").to_string().contains("Lumo"));
+}
+
+#[test]
+fn a_url_that_isnt_a_link_isnt_the_products_url() {
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Lamp","price":9,"sku":"L1","url":"lamp-page"}}}}"#,
+        ),
+    );
+    // The page's own address stands, not a slug made into one.
+    assert_eq!(get(&item, "url"), "https://shop.example/p/thing");
+    assert_eq!(source(&item, "url"), "page");
+}
+
+#[test]
+fn images_come_from_lists_objects_and_shopify_edges() {
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Lamp","price":9,"sku":"L1",
+            "images":{"edges":[{"node":{"originalSrc":"/img/a.jpg"}},{"node":{"src":"/img/b.jpg"}}]}}}}}"#,
+        ),
+    );
+    assert!(
+        get(&item, "main_image")
+            .to_string()
+            .contains("https://shop.example/img/a.jpg"),
+        "{}",
+        get(&item, "main_image")
+    );
+    let images = get(&item, "images").to_string();
+    assert!(images.contains("b.jpg"), "{images}");
+}
+
+#[test]
+fn an_html_description_is_cleaned_and_kept_beside_the_text() {
+    let item = read(
+        Schema::Product,
+        &next(
+            r#"{"props":{"pageProps":{"product":{"name":"Lamp","price":9,"sku":"L1",
+            "description":"\u003cp\u003eBrushed \u003cb\u003esteel\u003c/b\u003e.\u003c/p\u003e\u003cscript\u003ex()\u003c/script\u003e"}}}}"#,
+        ),
+    );
+    let html = get(&item, "description_html").as_str().unwrap();
+    assert!(
+        html.contains("<b>steel</b>") && !html.contains("script"),
+        "{html}"
+    );
+    let text = get(&item, "description").as_str().unwrap();
+    assert!(text.contains("steel"), "{text}");
+}
+
+#[test]
+fn state_in_a_json_script_without_a_state_like_id_is_left_out() {
+    // A JSON script is read as state only under an id like `__NEXT_DATA__`;
+    // translations or config in `id="i18n"` aren't a page's state.
+    for html in [
+        r#"<script id="i18n" type="application/json">{"product":{"name":"Lamp","price":9,"sku":"L1"}}</script>"#,
+        r#"<script id="__x" type="application/json">{"product":{"name":"Lamp","price":9,"sku":"L1"}}</script>"#,
+        r#"<script id="__STATE__" type="text/template">{"product":{"name":"Lamp","price":9,"sku":"L1"}}</script>"#,
+    ] {
+        let item = read(Schema::Product, html);
+        assert_eq!(get(&item, "name"), &Value::Null, "{html}");
+    }
+}
+
+#[test]
+fn a_script_that_doesnt_parse_still_gives_its_assigned_state() {
+    // A syntax error elsewhere in the script stops the parse; the older
+    // reader still finds the assignment.
+    let item = read(
+        Schema::Product,
+        r#"<script>window.__INITIAL_STATE__ = {"product":{"name":"Kettle","price":30,"sku":"K7"}}; function (</script>"#,
+    );
+    assert_eq!(get(&item, "name"), "Kettle");
+}
+
+#[test]
+fn apollo_references_to_missing_or_open_entries_dont_loop() {
+    // An entry that names itself, and a reference to an entry that isn't
+    // there: both are read without looping, and the product still comes out.
+    let item = read(
+        Schema::Product,
+        r#"<script>window.__APOLLO_STATE__ = {
+          "Product:1": {"name": "Chair", "price": 80, "sku": "C1",
+                        "self": {"__ref": "Product:1"}, "brand": {"__ref": "Brand:404"}},
+          "ROOT_QUERY": {"product": {"__ref": "Product:1"}}
+        };</script>"#,
+    );
+    assert_eq!(get(&item, "name"), "Chair");
+    assert_eq!(get(&item, "brand"), &Value::Null);
+}
