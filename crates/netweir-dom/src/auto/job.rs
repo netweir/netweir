@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Job adverts: the schema.org JobPosting on the page.
 
 use serde_json::{Map, Value, json};

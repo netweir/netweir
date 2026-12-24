@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """startproject, genspider, list, check, parse, version and crawl by name:
 Scrapy's project commands, for Netweir spiders."""
 

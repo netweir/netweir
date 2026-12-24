@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A page's environment, read back from every surface a site can read: the
 //! page, a dedicated worker, a frame from another site and that frame's
 //! worker, and the headers of every request each of them makes. Then a

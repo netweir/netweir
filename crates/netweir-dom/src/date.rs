@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Dates as pages write them: ISO 8601, RFC 2822 and HTTP dates, numeric
 //! dates, month names in seven languages, and English relative phrases.
 //!

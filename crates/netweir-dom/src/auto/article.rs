@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Articles in the common schema's shape: the schema.org Article (or
 //! NewsArticle, BlogPosting...) first, then what `content::article` reads
 //! from the page itself.

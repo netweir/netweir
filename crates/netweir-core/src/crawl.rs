@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The crawl engine: a queue per host, robots.txt and TDMRep checks before
 //! a site's first request, per-host concurrency and adaptive delays, and
 //! deduplication. The caller submits requests and takes events in batches.

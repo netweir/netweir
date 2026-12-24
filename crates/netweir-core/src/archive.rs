@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Keeping what a crawl fetched: each request and its response, written to
 //! a WARC file, a HAR file, or both, as the crawl goes.
 //!

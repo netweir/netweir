@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """max_memory and memory_warning: stopping a crawl that uses too much memory."""
 
 import threading

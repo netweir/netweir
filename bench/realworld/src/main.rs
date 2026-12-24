@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Parses fetched pages with Netweir's parser and with html5ever, for
 //! bench/realworld/run.py.
 //!

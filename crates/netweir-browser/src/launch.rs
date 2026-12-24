@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Finding Chrome and starting it with the DevTools pipe.
 
 use std::io::{PipeReader, PipeWriter};

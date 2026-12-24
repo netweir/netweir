@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! JA4, the TLS client fingerprint, written from FoxIO's published
 //! description of the algorithm (the JA4 TLS fingerprint is BSD-3-Clause).
 

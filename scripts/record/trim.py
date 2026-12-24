@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Writes a profile's recordings from what record.py wrote.
 
     python3 scripts/record/trim.py DIR NAME REFERENCE

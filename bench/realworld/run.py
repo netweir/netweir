@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Fetches production pages and parses each with Netweir's parser and with
 html5ever, reporting panics, hangs and trees that differ.
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Generic records: the page's main repeated region as rows with named
 //! columns, each column with a selector that finds it in a row.
 

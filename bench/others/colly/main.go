@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 // bench/crawl.py's crawl with Colly: every site from its first page, every
 // page's title and price, 100 requests in flight in all and 8 per site.
 // Prints the number of items, and writes each one, with the time it was

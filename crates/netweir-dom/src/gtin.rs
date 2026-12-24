@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Product codes as pages write them: GTIN-8, UPC (GTIN-12), EAN
 //! (GTIN-13), GTIN-14, ISBN-10 and -13, and ISSN, each checked against
 //! its check digit, so a typo or a stray number isn't taken for a code.

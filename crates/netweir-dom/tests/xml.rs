@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! XML documents: parsing, namespaces in XPath, writing XML back out, and
 //! the limits that keep a hostile document from costing more than it's
 //! worth. Expected answers are what lxml gives through Scrapy's selectors.

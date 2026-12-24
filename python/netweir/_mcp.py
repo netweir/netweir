@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """``netweir mcp``: Netweir's reading as tools for an AI agent, over the
 Model Context Protocol on stdin and stdout. Needs the ``mcp`` package
 (the ``netweir[mcp]`` extra)."""

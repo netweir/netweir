@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Rendering pages in a browser, timed: netweir's Chrome and Firefox
 against Playwright and Puppeteer.
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """How long finding the main content, writing Markdown and text, and
 cutting it into chunks take on large pages, and how that compares with
 trafilatura and markdownify.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Netweir's auto-extraction against Zyte API's on the same pages.
 
     ZYTE_API_KEY=... uv run python bench/zyte_compare.py URLS --save DIR

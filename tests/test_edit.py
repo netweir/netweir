@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Editing the tree, Beautiful Soup style: decompose, extract, replace_with,
 unwrap, new_tag, append, insert, .string and prettify."""
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! HTTPS (type 65) DNS records the way Firefox 160 asks for them, reads
 //! them and picks one, with TRR off: through the operating system's
 //! resolver, with the call Firefox makes on that system

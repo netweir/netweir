@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """A spider with heavy callbacks, in one process and in worker processes.
 
     uv run python bench/workers.py

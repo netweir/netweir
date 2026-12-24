@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A node as Markdown, or as plain text that keeps the page's blocks:
 //! paragraphs, headings, list items and table rows each on lines of their
 //! own.

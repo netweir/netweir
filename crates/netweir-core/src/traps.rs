@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! URLs that lead a crawler in circles.
 
 /// Whether `path` repeats the same run of segments in a row, the mark of

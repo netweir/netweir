@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Bytes to text, finding the encoding the way a browser does: byte order
 //! mark, then the Content-Type header, then a `<meta>` charset near the
 //! top of the page, then a guess from the bytes themselves.

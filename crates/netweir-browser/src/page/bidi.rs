@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A Firefox page's commands, over WebDriver BiDi. Its page is the same
 //! [`Page`] as Chrome's, made by [`open`] instead of a CDP target; what
 //! isn't here yet is refused by name (see `Inner::chrome_only`).

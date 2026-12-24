@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The structured data a page carries about itself: JSON-LD, microdata,
 //! Open Graph, Twitter cards and Dublin Core.
 

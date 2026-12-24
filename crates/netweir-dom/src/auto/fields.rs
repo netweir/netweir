@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Field values in the common item schema's shapes, from what schema.org
 //! data or page text holds: prices as decimal strings, ISO 4217 codes,
 //! ISO 8601 dates, and small objects for brands, ratings, breadcrumbs,

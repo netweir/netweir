@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Making requests that look like the profile's browser made them.
 
 use std::collections::{HashMap, HashSet};

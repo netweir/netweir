@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Any page's content: its main text and where that sits, its headings,
 //! and its menus, breadcrumbs and pager kept apart from the text.
 

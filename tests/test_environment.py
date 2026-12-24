@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """A page's environment from Python: contexts and pages given one, device
 presets, settings changed later, and a crawl's Chrome given one. Every
 surface is read back from page script, a worker and a frame from another

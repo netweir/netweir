@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The layout readers on pages built to mislead them: stray prices,
 //! badges, old prices written in words, buttons that aren't what they
 //! seem, and shapes that cost too much to read.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! HTML and XML parsing, CSS and XPath queries, and declarative extraction
 //! for netweir.
 //!

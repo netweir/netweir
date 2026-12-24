@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Repair proposals for tracked selectors, from a language model.
 
 When a tracked selector stops matching and similarity can't find the element

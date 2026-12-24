@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Generic records: the page's main repeated region (table rows, cards,
 //! list entries) as rows with named columns, for pages no schema type
 //! fits: public records, catalogues, directories, search results.

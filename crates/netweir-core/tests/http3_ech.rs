@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! What the Firefox profile does when an HTTP/3 server rejects the ECH
 //! configuration an HTTPS record gave, against a neqo server that can
 //! hold ECH keys of its own. NSS serves the server's certificate from

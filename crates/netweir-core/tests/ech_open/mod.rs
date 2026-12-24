@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Opening a recorded ClientHelloOuter: the ClientHelloInner its
 //! encrypted_client_hello extension carries, decrypted with HPKE, as
 //! encoded and as the server reads it. Shared by `tests/ech_tcp.rs` and

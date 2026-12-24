@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """JMESPath queries over JSON, with the ``jmespath`` package (the optional
 ``netweir[jmespath]`` extra, as parsel uses)."""
 

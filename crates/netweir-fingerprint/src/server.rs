@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A local HTTPS server that records how each client connects and what it
 //! sends: the ClientHello, the opening HTTP/2 frames, and every request's
 //! headers. Each response body is the recorded request as JSON.

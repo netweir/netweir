@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Files a step uploads from a folder it's held to: checked, and copied
 //! where nothing else can change them, before Chrome is handed them.
 //!

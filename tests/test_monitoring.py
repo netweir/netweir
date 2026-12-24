@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Validating items, field coverage, and checks at the end of a crawl."""
 
 import dataclasses

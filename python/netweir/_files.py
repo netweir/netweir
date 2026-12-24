@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Pipeline stages that download the files and images items link to.
 
 An item lists URLs in ``file_urls`` (or ``image_urls``); the stage fetches

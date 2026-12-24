@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Data a page keeps in its scripts: object and array literals written as
 //! JavaScript, which JSON parsers turn away (unquoted keys, single quotes,
 //! trailing commas, comments, `undefined`).

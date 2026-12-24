@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! With the http3 feature, NSS has to be the build scripts/nss.sh makes:
 //! the release Firefox ships, linked statically, its cryptography's
 //! symbols kept apart from BoringSSL's. Without NSS_DIR, nss-rs would

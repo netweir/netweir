@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Python bindings. Kept thin: anything that could live in netweir-dom or
 //! netweir-core does.
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A page: one target, one session, its navigation state and its actions.
 
 use std::collections::{BTreeSet, HashMap, HashSet};

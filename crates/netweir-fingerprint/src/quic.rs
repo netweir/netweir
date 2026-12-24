@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Reads a client's first QUIC flight: the Initial packets that carry its
 //! ClientHello. Initial packets are protected only with keys anyone can
 //! derive from the client's Destination Connection ID (RFC 9001 §5.2), so

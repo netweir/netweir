@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Spiders, the crawl loop, pipelines, exporters and the command line."""
 
 import asyncio

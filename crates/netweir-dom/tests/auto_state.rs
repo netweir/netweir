@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! App state read for items on pages built to mislead it, and on state
 //! built to cost too much.
 

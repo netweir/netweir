@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A page's environment: the screen and window it's shown in, the device
 //! it says it is, its language, clock and place, and what it may do.
 //!

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """How much memory this process has used at most: its peak resident set,
 which is what a memory limit is about (Scrapy's MEMUSAGE reads the same)."""
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Compiled queries, kept per thread so a query written inside a loop
 //! (`card.css("h3 a::attr(title)")` once per item) is compiled once, not
 //! once per item. Compiling costs more than running a query on one small

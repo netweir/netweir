@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The root certificates each profile's browser trusts out of the box:
 //! the Chrome Root Store for Chrome and Safari, Mozilla's for Firefox
 //! (docs/design/roots.md).

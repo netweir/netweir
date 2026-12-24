@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Where tracked selectors keep their fingerprints: a table in an SQLite
 //! file (a crawl's checkpoint, or ~/.netweir/tracks.db), keyed by site and
 //! name.

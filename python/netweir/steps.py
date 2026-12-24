@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Steps: what to do on a page in Chrome before its callback sees it.
 
 Give a request a list of them and it's fetched in Chrome, where they run

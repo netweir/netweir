@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Responses kept on disk while a spider is written, so a rerun is served
 //! from there instead of asking the site again. See docs/design/cache.md.
 //!

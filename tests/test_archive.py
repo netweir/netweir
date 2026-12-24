@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """WARC and HAR files of what a crawl fetched, read back with the tools
 people use on them."""
 

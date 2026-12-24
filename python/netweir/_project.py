@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Scrapy's project commands for Netweir: startproject, genspider, list,
 check, parse and version, and finding a spider by name for crawl.
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! `Node` and `Selection`: the parsel-style query API (css, xpath, get,
 //! getall, re) and the Beautiful Soup style one (find_all and navigation).
 

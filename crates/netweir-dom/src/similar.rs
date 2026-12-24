@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Elements that look like a given one: the other cards in a listing once
 //! you've found one card.
 //!

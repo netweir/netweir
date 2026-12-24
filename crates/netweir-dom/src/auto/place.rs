@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Business places: a shop's, a restaurant's or a surgery's page, from
 //! its schema.org LocalBusiness (or a kind of one), Facebook's business
 //! tags, or the address, phone number and opening hours it shows.

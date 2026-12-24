@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Sessions and cookies under the caller's control: a Client's cookies and
 storage state, a crawl's request cookies and named jars, Chrome's storage
 state, and cookies handed between Chrome and the HTTP client."""

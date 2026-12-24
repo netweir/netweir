@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! `netweir install chrome`: the Chrome for Testing build that matches
 //! netweir's newest Chrome profile, unpacked where `find_chrome` looks.
 

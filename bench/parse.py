@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Parse + query speed against the Python parsers people use today.
 
     uv run --group bench python bench/parse.py

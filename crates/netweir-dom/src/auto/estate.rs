@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Property pages: a house or flat for sale or to rent, from schema.org's
 //! RealEstateListing (or the Accommodation it's about), or from the
 //! price, rooms and floor area the page shows.

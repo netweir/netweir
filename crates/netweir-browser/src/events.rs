@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! What a page tells its listeners: what it fetches, and the dialogs,
 //! popups and downloads it starts. The design of the last three is in
 //! docs/design/dialogs.md.

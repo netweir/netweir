@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Cookies and storage states between Python and Rust: one dict shape
 //! for the HTTP client, a crawl's requests and Chrome alike.
 

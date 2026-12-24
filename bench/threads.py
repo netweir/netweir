@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """How calls into netweir scale across threads on free-threaded Python.
 
     uv run python bench/threads.py

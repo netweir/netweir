@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """HTTP/3 from a built wheel, against the fingerprint crate's capture
 server. Runs only with NETWEIR_CAPTURE naming its binary (`cargo build -p
 netweir-fingerprint --bin capture`), as the release workflow does for

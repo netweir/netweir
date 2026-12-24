@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Auto-extraction over a corpus of pages written for it: each
 //! `fixtures/auto/<name>.html` has a `<name>.json` with the item type to
 //! ask for, the page's URL, every field that must have a value (the rest

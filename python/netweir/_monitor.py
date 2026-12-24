@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Validating items, and checking a crawl once it has ended."""
 
 from __future__ import annotations

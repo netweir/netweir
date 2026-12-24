@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Fetching from Python: `Fetcher.get` is awaitable, `Fetcher.get_blocking`
 //! is for scripts. Both run on one shared tokio runtime with the GIL
 //! released.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Fields a language model reads from a page, for pages no
 ``netweir.auto`` type covers. You describe the fields; Claude reads the
 page's main content as Markdown and answers in exactly that shape.

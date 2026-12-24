@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The main content, Markdown and article fields of a corpus of realistic
 //! pages: a news story, a blog post, a docs page, a product page, a forum
 //! thread, a listing, a page of bare divs, and pages in French and

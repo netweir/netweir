@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The protocol client: one connection to Chrome, carrying every session.
 //!
 //! Over the pipe a launched Chrome reads, each message is a JSON object

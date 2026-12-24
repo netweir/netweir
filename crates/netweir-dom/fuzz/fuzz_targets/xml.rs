@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Any bytes as XML: parse within a budget, query, write out, strip the
 //! namespaces, and read node by node. Hostile input may be refused, never
 //! crash or run away.

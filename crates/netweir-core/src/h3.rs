@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Requests over HTTP/3 the way Firefox 162 sends them: through neqo and
 //! NSS, Mozilla's own QUIC stack and TLS library, at the versions Firefox
 //! 162.0.1 builds with, configured as Firefox's

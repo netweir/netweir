@@ -46,7 +46,19 @@ cargo test --workspace --exclude netweir-py
 uvx ruff check .
 uvx ruff format .
 uv run pytest
+sh scripts/check-headers.sh
 ```
+
+Every source file starts with two lines, which `scripts/check-headers.sh
+--fix` adds to a new file for you:
+
+```
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
+```
+
+(`#` instead of `//` in Python and shell scripts.) The CLA leaves you the
+copyright in your work, which is why the line names the contributors.
 
 `netweir-py` is left out of `cargo test` because it's a Python extension
 and only links inside Python; `pytest` covers it.

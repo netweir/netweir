@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The capture server against a plain rustls client, whose ClientHello we
 //! know enough about to check the parser.
 

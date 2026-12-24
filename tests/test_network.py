@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """What a Chrome page fetches, from Python: reading responses, and
 blocking, changing and answering requests. Skipped without Chrome, unless
 NETWEIR_REQUIRE_CHROME is set."""

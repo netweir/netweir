@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Prices as shops write them: `£1,234.50`, `1.234,50 €`, `From USD 1,099`.
 
 /// A price: the amount as exact decimal digits (`"1234.50"`, never a float)

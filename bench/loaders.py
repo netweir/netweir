@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Item loaders on a shop listing, one item per product, as a Scrapy
 callback fills them.
 

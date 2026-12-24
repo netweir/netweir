@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A request over HTTP/3 with the Chrome profile must look, on the wire,
 //! like Chrome 157's: profiles/chrome-157-macos.h3.capture.json recorded
 //! Chrome moving to HTTP/3 on the fingerprint server's Alt-Svc, typing

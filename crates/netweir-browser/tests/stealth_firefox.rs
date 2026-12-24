@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A Netweir Firefox against one nobody drives: the same install and
 //! profile settings, compared on what about 45 page-visible properties
 //! say, headless and headed. Any difference fails.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """bench/crawl.py's own logic: the answers it checks crawlers against, the
 final boss pages it serves, and the figures it takes from a run."""
 

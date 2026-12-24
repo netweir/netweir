@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A crawl's request queue and duplicate filter in Redis, shared by every
 //! process of the crawl, on any number of machines. The design is in
 //! docs/design/distributed.md.

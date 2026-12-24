@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Any HTML as Markdown, as text, and read for its main content and
 //! article: nothing panics, and Markdown comes out the same every time.
 #![no_main]

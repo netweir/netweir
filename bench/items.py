@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Per-item extraction: a few small queries inside each product card.
 
     uv run --group bench python bench/items.py

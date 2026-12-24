@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Writes bench/realworld/urls.txt: home pages picked from a Tranco list
 for spread across countries and languages, then inner pages picked by
 hand for the kinds of page a home page isn't (articles, docs, forum

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Product pages: the schema.org Product (or ProductGroup) the page is
 //! about, its offer, and Open Graph's `product:` tags as a fallback.
 

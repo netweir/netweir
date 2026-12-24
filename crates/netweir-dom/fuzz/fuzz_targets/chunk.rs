@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Any HTML's Markdown, and any text read as Markdown, in chunks: nothing
 //! panics, no chunk is empty or over the limit, no text is lost, and no
 //! two words are glued together.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A request over HTTP/3 with the Firefox profile must look, on the wire,
 //! like Firefox 162's: profiles/firefox-162-macos.h3.capture.json recorded
 //! Firefox loading a page that set a cookie over HTTP/2, moving to HTTP/3

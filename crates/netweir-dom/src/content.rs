@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Finding the part of a page that is its content (the article, the post,
 //! the product's description) and reading it as an article.
 //!

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Fast web scraping with a Rust engine."""
 
 from netweir import auto, export, llm, loader, repair, signals, steps, templates

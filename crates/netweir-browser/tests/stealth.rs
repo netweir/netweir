@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A page that looks for automation the way bot detection does, from page
 //! script, and a check that netweir never sent what it promises not to.
 

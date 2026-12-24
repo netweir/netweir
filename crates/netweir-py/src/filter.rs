@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Beautiful Soup's filters for `find` and `find_all`: a string, a list of
 //! strings, True/False, a compiled regular expression, or a function.
 

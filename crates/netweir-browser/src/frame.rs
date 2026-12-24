@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A frame of a page: the page's own document, or one in an `<iframe>`.
 //! Everything that finds elements by selector runs in a frame, in
 //! netweir's isolated world for that frame's document.

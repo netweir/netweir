@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Python exiting straight after awaiting one of netweir's futures.
 
 The result of a Rust future reaches Python from a Rust thread. Before the

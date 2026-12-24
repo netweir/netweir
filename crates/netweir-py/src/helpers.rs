@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Prices, dates and the data in scripts. The reading is in netweir-dom;
 //! the Python types (Price, datetime) are made in netweir/_helpers.py.
 

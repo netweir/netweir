@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Ready-made crawls: a shop's products, a site's articles, a board's
 jobs, or a docs site's pages in chunks for retrieval, from a URL, without
 selectors. They're declarative spiders, so

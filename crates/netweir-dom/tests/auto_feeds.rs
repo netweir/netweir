@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Lists and threads on the markup real sites use, and on pages that look
 //! like lists or threads without being either.
 

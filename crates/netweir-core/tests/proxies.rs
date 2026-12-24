@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Proxy pools: rotation, per-host proxies, benching and per-request
 //! proxies. Each proxy is a scripted local site: an HTTP proxy is sent the
 //! whole URL (`GET http://shop.test/a`), so the site answers for any host

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! The data apps keep in their scripts: the state Next.js, Nuxt, Apollo
 //! and Redux-style apps hand the browser to build the page from. A page
 //! like that often has no product in its HTML at all, but the state has

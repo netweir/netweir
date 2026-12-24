@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Each profile trusts its own browser's roots: Firefox's Mozilla's (the
 //! NSS builtins), Chrome's and Safari's the Chrome Root Store. A root that
 //! only one of the two stores holds decides the outcome per profile; the

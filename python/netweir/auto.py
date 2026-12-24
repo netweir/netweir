@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Items read from a page without selectors.
 
 Each class here is an ``Item`` with a fixed set of fields, named as in the

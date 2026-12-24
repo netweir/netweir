@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Writes src/distrust_after.rs: Mozilla's roots that Firefox stops
 trusting for certificates issued after a date (CKA_NSS_SERVER_DISTRUST_AFTER
 in NSS's certdata.txt).

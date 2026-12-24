@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Regex extraction for Selection.re(), done by Python's own re module so
 every flag and every bit of Python syntax works as the user expects."""
 

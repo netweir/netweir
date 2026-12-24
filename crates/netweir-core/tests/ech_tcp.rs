@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A request over TCP with ECH from an HTTPS record must send Firefox's
 //! ClientHellos: profiles/firefox-162-macos.ech.capture.json recorded
 //! Firefox 162.0.1's outer and inner ones (examples/ech_capture.rs holds

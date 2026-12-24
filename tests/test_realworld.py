@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """bench/realworld/run.py's own logic: the URLs it sends, the CI sample
 it takes, and what its report counts as a failure."""
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """The signals a crawl sends, by the names Scrapy gives them, for
 ``crawler.signals.connect(handler, signal=netweir.signals.spider_idle)``.
 

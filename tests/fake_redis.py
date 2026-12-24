@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """Redis, as far as netweir's shared queue uses it, in memory and over the
 real protocol, so the queue's tests run where there's no redis-server.
 

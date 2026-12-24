@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Category and search pages: the products a page lists (ProductList)
 //! and where it leads (ProductNavigation), from schema.org lists and
 //! `rel=next` links.

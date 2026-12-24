@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Tracked selectors: what an element looked like, and finding it again
 //! after a redesign broke the selector that used to find it.
 //!

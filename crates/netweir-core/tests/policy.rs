@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! Per-request fetch policy: timeouts, redirect limits, reading a redirect
 //! instead of following it, and where a login may and may not go.
 

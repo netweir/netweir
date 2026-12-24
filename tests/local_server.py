@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """A local HTTP server for tests, on 127.0.0.1 and, where the machine has
 it, [::1] at the same port. Pages reach it as localhost too, which Windows
 tries as ::1 first: with nothing listening there, every such request

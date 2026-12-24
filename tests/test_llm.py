@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
 """netweir.llm: what's sent to the model and how its answer comes back,
 with a stand-in for the API, so nothing here calls a model."""
 

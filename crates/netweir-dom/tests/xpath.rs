@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! XPath 1.0, checked against the examples in the W3C recommendation
 //! (section 2.5, abbreviated syntax) and against how lxml answers the same
 //! queries on HTML.

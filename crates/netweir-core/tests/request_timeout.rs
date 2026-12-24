@@ -1,4 +1,6 @@
 #![cfg(feature = "http3")]
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 James Conway and the Netweir contributors
 //! A request ends at its timeout wherever it's waiting: for TCP, for TLS,
 //! for an HTTPS record, for a QUIC handshake, or for the server a redirect
 //! sent it to. Each server here takes what it's sent and never answers.
