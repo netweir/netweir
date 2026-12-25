@@ -341,12 +341,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve.add_argument(
         "--username",
-        default=os.environ.get("NETWEIR_SERVE_USERNAME"),
         help="require HTTP basic auth (or NETWEIR_SERVE_USERNAME)",
     )
     serve.add_argument(
         "--password",
-        default=os.environ.get("NETWEIR_SERVE_PASSWORD"),
         help="the password for --username (or NETWEIR_SERVE_PASSWORD)",
     )
     serve.add_argument(

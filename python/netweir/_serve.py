@@ -79,6 +79,10 @@ def main(args) -> int:
             raise ValueError("--max-jobs must be at least 1")
         if args.keep < 0:
             raise ValueError("--keep can't be negative")
+        # Read here, not as the parser's defaults, so --help and the CLI
+        # reference never show them.
+        args.username = args.username or os.environ.get("NETWEIR_SERVE_USERNAME")
+        args.password = args.password or os.environ.get("NETWEIR_SERVE_PASSWORD")
         if bool(args.username) != bool(args.password):
             raise ValueError("--username and --password go together")
         credentials = (args.username, args.password) if args.username else None

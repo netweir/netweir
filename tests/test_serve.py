@@ -526,6 +526,19 @@ def test_command_line_mistakes(tmp_path, args, message):
     assert message in done.stderr and "Traceback" not in done.stderr
 
 
+def test_credentials_still_come_from_the_environment(tmp_path):
+    # A username from NETWEIR_SERVE_USERNAME with no password anywhere is the
+    # same mistake as --username alone: the variable is read when serve runs.
+    env = {**os.environ, "NETWEIR_SERVE_USERNAME": "me"}
+    env.pop("NETWEIR_SERVE_PASSWORD", None)
+    done = subprocess.run(
+        [sys.executable, "-m", "netweir", "serve", "--dir", str(tmp_path / "serve")],
+        capture_output=True, text=True, timeout=60, cwd=tmp_path, env=env,
+    )  # fmt: skip
+    assert done.returncode == 2, done.stderr
+    assert "--password" in done.stderr
+
+
 def test_auth_is_required_everywhere(tmp_path, project, site):
     me = ("me", "s3cret")
     with serving(tmp_path, project, credentials=me) as base:
