@@ -11,8 +11,8 @@
 
 # Netweir
 
-An ultra-fast, self-healing, undetectable web scraper. Rust does the work;
-you write Python.
+The fastest web scraper. It looks like a real browser, and fixes itself
+when sites change. Rust does the work; you write Python.
 
 That's the finished product, and it isn't finished yet. Here's what each
 of those words will mean when it is:
