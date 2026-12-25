@@ -32,6 +32,11 @@
 ## Reference
 
 - [Settings](settings.md): every setting and its default.
+- [Python API: Fetching](api-fetching.md): `get`, `post`, `request`, `Client`, `Page` and the rest, with every signature.
+- [Python API: Selecting](api-selecting.md): `Node`, `Selection`, `markdown`, `chunks` and the query errors.
+- [Python API: Crawling](api-crawling.md): `Spider`, `Settings`, `Item`, rules, queues, exports and the crawl's exceptions.
+- [Python API: Browser](api-browser.md): `browser`, `Browser`, `BrowserPage`, frames, dialogs, downloads and devices.
+- [Python API: Extraction](api-extraction.md): `auto`, `llm`, `Price` and the value parsers.
 - [netweir crawl](cli-crawl.md): run a spider.
 - [netweir queue](cli-queue.md): feed, look at or clear a crawl's shared queue.
 - [netweir fetch](cli-fetch.md): fetch a page and write its body to stdout.

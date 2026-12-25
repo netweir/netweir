@@ -676,7 +676,7 @@ impl BrowserPage {
         self.inner.url()
     }
 
-    /// The viewport as {"width", "height"}, if netweir sized the window.
+    /// The viewport as {"width", "height"}, if Netweir sized the window.
     #[getter]
     fn viewport_size<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyDict>>> {
         self.inner
@@ -942,7 +942,7 @@ impl BrowserPage {
         })
     }
 
-    /// The page as it is now, parsed into a netweir Node.
+    /// The page as it is now, parsed into a Netweir `Node`.
     fn parse<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         let page = self.inner.clone();
         crate::aio::future_into_py(py, async move {

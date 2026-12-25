@@ -460,7 +460,7 @@ class images(_Media):  # noqa: N801
     ratio kept). An image narrower or shorter than ``min_size``
     ((width, height)) is skipped, and one of more than ``max_pixels``
     fails rather than be decoded. Two are converted at once. ``per_jar``
-    is as for ``files``. Needs Pillow: pip install netweir[images]."""
+    is as for ``files``. Needs Pillow: ``pip install 'netweir[images]'``."""
 
     kind = "image"
     counters = (*_Media.counters, "images_too_small")
