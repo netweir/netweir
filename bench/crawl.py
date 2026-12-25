@@ -823,7 +823,7 @@ def run_one(name: str, port: int, site_ports: list[int], concurrency: int) -> di
             killer.daemon = True
             killer.start()
             try:
-                _, status, usage = os.wait4(proc.pid, 0)
+                status, usage, peak_bytes = _wait(proc)
             finally:
                 killer.cancel()
             wall = time.perf_counter() - started
@@ -843,8 +843,7 @@ def run_one(name: str, port: int, site_ports: list[int], concurrency: int) -> di
         "seen": server_seen(port),
         "wall_s": wall,
         "cpu_s": usage.ru_utime + usage.ru_stime,
-        # ru_maxrss is bytes on macOS, kilobytes on Linux.
-        "peak_rss_mb": usage.ru_maxrss / (1 if sys.platform == "darwin" else 1 / 1024) / 1e6,
+        "peak_rss_mb": peak_bytes / 1e6,
     }
     if wall >= TIMEOUT:
         result["error"] = f"still running after {TIMEOUT:.0f} s, killed"
@@ -853,6 +852,58 @@ def run_one(name: str, port: int, site_ports: list[int], concurrency: int) -> di
     else:
         result["count"] = int(lines[-1])
     return result
+
+
+def high_water_mark_bytes(status: str) -> int | None:
+    """VmHWM from a Linux /proc/<pid>/status: the process's peak resident
+    set since its exec, in bytes."""
+    m = re.search(r"^VmHWM:\s+(\d+)\s+kB", status, re.M)
+    return int(m[1]) * 1024 if m else None
+
+
+def _wait(proc: subprocess.Popen) -> tuple[int, os.struct_rusage | object, int]:
+    """Reap proc, returning its wait status, its rusage and its peak resident
+    set in bytes.
+
+    On Linux the child is forked from this process, and ru_maxrss counts the
+    pages it shared with us between fork and exec: every crawler came out at
+    the benchmark's own size. So there the peak is VmHWM, which exec resets,
+    read every 50 ms while the crawler runs (growth in its last 50 ms can be
+    missed). macOS spawns without that, and ru_maxrss is right there.
+    """
+    peak = [0]
+    stop = threading.Event()
+    watcher = None
+    if sys.platform.startswith("linux"):
+        path = f"/proc/{proc.pid}/status"
+
+        def watch() -> None:
+            while not stop.is_set():
+                with contextlib.suppress(OSError):
+                    with open(path) as f:
+                        hwm = high_water_mark_bytes(f.read())
+                    if hwm:
+                        peak[0] = max(peak[0], hwm)
+                stop.wait(0.05)
+
+        watcher = threading.Thread(target=watch, daemon=True)
+        watcher.start()
+    try:
+        _, status, usage = os.wait4(proc.pid, 0)
+    finally:
+        stop.set()
+        if watcher is not None:
+            watcher.join()
+    if not peak[0]:
+        # ru_maxrss is bytes on macOS, kilobytes on Linux.
+        peak[0] = int(usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024))
+    return status, usage, peak[0]
+
+
+def measured_peak_rss(command: list[str]) -> int:
+    """Run command and return its peak resident set in bytes, as a crawl's is measured."""
+    proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return _wait(proc)[2]
 
 
 def percentile(values: list[float], p: float) -> float | None:
