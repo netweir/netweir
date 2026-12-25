@@ -31,6 +31,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The floors in pyproject.toml are what users install against (the llm
+    # extra, the build backend): move uv.lock, and a floor only when the new
+    # version falls outside it, so nobody is forced onto the newest release.
+    versioning-strategy: increase-if-necessary
     groups:
       python:
         update-types: [minor, patch]
