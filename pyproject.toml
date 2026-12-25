@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "netweir"
-description = "An ultra-fast, self-healing, undetectable web scraper: Rust does the work, you write Python"
+description = "The fastest web scraper. It looks like a real browser, and fixes itself when sites change. Rust does the work, you write Python."
 readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE"]
