@@ -46,7 +46,7 @@
 - [netweir list](cli-list.md): the spiders in this project.
 - [netweir check](cli-check.md): run the contracts in callbacks' docstrings.
 - [netweir parse](cli-parse.md): run a page through a spider's callback.
-- [netweir version](cli-version.md): netweir's version.
+- [netweir version](cli-version.md): Netweir's version.
 
 ## Project
 
