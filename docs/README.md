@@ -32,6 +32,21 @@
 ## Reference
 
 - [Settings](settings.md): every setting and its default.
+- [netweir crawl](cli-crawl.md): run a spider.
+- [netweir queue](cli-queue.md): feed, look at or clear a crawl's shared queue.
+- [netweir fetch](cli-fetch.md): fetch a page and write its body to stdout.
+- [netweir extract](cli-extract.md): read a page's product, job, article or other item without selectors, as JSON.
+- [netweir view](cli-view.md): open the page Netweir gets in your browser.
+- [netweir shell](cli-shell.md): a Python prompt with a fetched page in `page`.
+- [netweir install](cli-install.md): download a browser for Netweir to drive.
+- [netweir serve](cli-serve.md): run spiders as jobs over an HTTP API, as scrapyd does.
+- [netweir mcp](cli-mcp.md): serve Netweir's reading to an AI agent over MCP, on stdin and stdout.
+- [netweir startproject](cli-startproject.md): make a project: spiders/ and a README.
+- [netweir genspider](cli-genspider.md): write a new spider from a template.
+- [netweir list](cli-list.md): the spiders in this project.
+- [netweir check](cli-check.md): run the contracts in callbacks' docstrings.
+- [netweir parse](cli-parse.md): run a page through a spider's callback.
+- [netweir version](cli-version.md): netweir's version.
 
 ## Project
 

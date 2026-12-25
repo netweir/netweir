@@ -199,7 +199,9 @@ def _login_from_environment(base, overrides: dict, fields: dict) -> None:
         overrides["http_auth"] = _parse_setting(f"http_auth={login}", fields)[1]
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The `netweir` command line: every command and option. The CLI reference
+    pages in docs/ are generated from it (scripts/gen_cli_docs.py)."""
     parser = argparse.ArgumentParser(prog="netweir")
     commands = parser.add_subparsers(dest="command", required=True)
     crawl = commands.add_parser("crawl", aliases=["runspider"], help="run a spider")
@@ -251,7 +253,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     crawl.add_argument("-q", "--quiet", action="store_true", help="only warnings and errors")
     queue = commands.add_parser("queue", help="feed, look at or clear a crawl's shared queue")
-    queue.add_argument("action", choices=["push", "status", "clear"])
+    queue.add_argument(
+        "action",
+        choices=["push", "status", "clear"],
+        help="add URLs, count what's queued, or empty it",
+    )
     queue.add_argument("redis", metavar="REDIS_URL", help="redis://host:6379/0")
     queue.add_argument("key", help="the crawl's queue_key")
     queue.add_argument("urls", nargs="*", metavar="URL", help="for push: URLs, or - to read stdin")
@@ -260,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         "--dont-filter", action="store_true", help="for push: queue URLs even if seen before"
     )
     fetch = commands.add_parser("fetch", help="fetch a page and write its body to stdout")
-    fetch.add_argument("url")
+    fetch.add_argument("url", help="the page to fetch")
     fetch.add_argument(
         "--headers", action="store_true", help="the status line and headers instead of the body"
     )
@@ -269,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
         "extract",
         help="read a page's product, job, article or other item without selectors, as JSON",
     )
-    extract.add_argument("url")
+    extract.add_argument("url", help="the page to read")
     extract.add_argument(
         "--type",
         default=None,
@@ -299,14 +305,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     _fetch_options(extract, browser=True)
     view = commands.add_parser("view", help="open the page Netweir gets in your browser")
-    view.add_argument("url")
+    view.add_argument("url", help="the page to open")
     _fetch_options(view, browser=True)
     shell = commands.add_parser("shell", help="a Python prompt with a fetched page in `page`")
     shell.add_argument("url", nargs="?", help="a URL to fetch, or an HTML file to read")
     shell.add_argument("-c", dest="code", help="evaluate one expression, print it and exit")
     _fetch_options(shell, browser=False)
     install = commands.add_parser("install", help="download a browser for Netweir to drive")
-    install.add_argument("browser", choices=["chrome", "firefox"])
+    install.add_argument("browser", choices=["chrome", "firefox"], help="which browser to download")
     install.add_argument(
         "--headless-shell",
         action="store_true",
@@ -356,7 +362,11 @@ def main(argv: list[str] | None = None) -> int:
     mcp.add_argument("--timeout", type=float, default=30.0, help="seconds (default 30)")
     _engine_option(mcp, "the browser tools load pages in with browser=true (default chrome)")
     _project_commands(commands)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     if args.command in ("startproject", "genspider", "list", "check", "parse", "version"):
         from netweir import _project
 
@@ -459,7 +469,7 @@ def _project_commands(commands) -> None:
     # A process checking one folder's spiders for another that started it.
     check.add_argument("--results", help=argparse.SUPPRESS)
     parse = commands.add_parser("parse", help="run a page through a spider's callback")
-    parse.add_argument("url")
+    parse.add_argument("url", help="the page to run through the callback")
     parse.add_argument("--spider", help="a spider's name or file (the one whose domains cover URL)")
     parse.add_argument("-c", "--callback", help="the method to call (parse, or the rules)")
     parse.add_argument("-r", "--rules", action="store_true", help="let the rules pick the callback")
