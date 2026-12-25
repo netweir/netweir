@@ -93,6 +93,12 @@ one to use: Scrapling doesn't install on 3.14 yet.
 
 ## Run it
 
+On GitHub, the `crawl-comparison` workflow (Actions, Run workflow) does
+all of the steps above on a runner nobody else is using and keeps the
+results as an artifact; the published table comes from such a run, and
+its results are committed under `bench/results/`.
+
+
 Wait for a quiet machine. The script waits too, before each round of
 crawlers at a setting, until the one-minute load average is below 3, and
 records the load each run started at; a run at a load of 12 came out a fifth to a quarter slower for

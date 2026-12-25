@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 James Conway and the Netweir contributors
+#
+# The full crawl comparison (bench/crawl.py, every crawler), on a GitHub
+# runner nobody else is using, so the published crawl table comes from a
+# run anyone can see and repeat. Started by hand; the results (crawl.json
+# and crawl.md, with every version and run, and the raw items) are kept as
+# an artifact, then committed under bench/results/ in a pull request.
+name: crawl-comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: runs of each crawler
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      # bench/README.md's steps 2 and 3: the Python crawlers at the versions
+      # uv.lock pins, then the ones that aren't Python, each from its lockfile.
+      # Go and Node are the runner's own; crawl.py records both versions.
+      - run: uv sync --python 3.13 --group crawl
+      - run: uv run maturin develop --uv --release
+      - run: cargo build --release --locked
+        working-directory: bench/others/spider
+      - run: go build -o bench-colly .
+        working-directory: bench/others/colly
+      - run: npm ci
+        working-directory: bench/others/crawlee-node
+      # Firecrawl needs its own services and is skipped, as the script says.
+      - run: uv run python bench/crawl.py --repeats "$REPEATS" --results bench-results
+        env:
+          REPEATS: ${{ inputs.repeats }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: crawl-comparison
+          path: bench-results
+          if-no-files-found: error
