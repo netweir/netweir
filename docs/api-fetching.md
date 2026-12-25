@@ -5,7 +5,7 @@ Every public name in this part of `netweir`, generated from the package itself. 
 ## `netweir.get`
 
 ```python
-get(
+def get(
     url: str,
     profile: str = 'chrome',
     headers: Headers = None,
@@ -15,7 +15,7 @@ get(
     referer: str | None = None,
     max_size: int | None = None,
     **policy: Any,
-) -> Page
+) -> Page: ...
 ```
 
 Fetches one page and waits for it. For many pages, use Client.
@@ -30,7 +30,7 @@ it's sent as following a link on that page. ``params``, ``auth``,
 ## `netweir.post`
 
 ```python
-post(url: str, **kwargs: Any) -> Page
+def post(url: str, **kwargs: Any) -> Page: ...
 ```
 
 ``request("POST", url, ...)``: ``form=``, ``json=`` or ``body=``.
@@ -38,7 +38,7 @@ post(url: str, **kwargs: Any) -> Page
 ## `netweir.request`
 
 ```python
-request(
+def request(
     method: str,
     url: str,
     *,
@@ -59,7 +59,7 @@ request(
     max_redirects: int = 20,
     verify: Verify = True,
     http3: bool = True,
-) -> Page
+) -> Page: ...
 ```
 
 Sends any request and waits for the page. ``form`` is submitted as
@@ -82,18 +82,19 @@ what it learnt, more than in one call.
 ## `netweir.Client`
 
 ```python
-class Client(
-    profile: str = 'chrome',
-    proxy: str | None = None,
-    timeout: float = 30.0,
-    max_size: int | None = None,
-    *,
-    verify: Verify = True,
-    max_redirects: int = 20,
-    auth: Auth = None,
-    storage_state: str | os.PathLike[str] | dict[str, Any] | None = None,
-    http3: bool = True,
-)
+class Client:
+    def __init__(
+        profile: str = 'chrome',
+        proxy: str | None = None,
+        timeout: float = 30.0,
+        max_size: int | None = None,
+        *,
+        verify: Verify = True,
+        max_redirects: int = 20,
+        auth: Auth = None,
+        storage_state: str | os.PathLike[str] | dict[str, Any] | None = None,
+        http3: bool = True,
+    ): ...
 ```
 
 Fetches pages as one browser, reusing connections and cookies.
@@ -123,33 +124,34 @@ unless there's a proxy.
 ## `netweir.Request`
 
 ```python
-class Request(
-    url: str,
-    callback: Callable[..., Any] | str | None = None,
-    priority: int = 0,
-    headers: Headers = None,
-    meta: dict[str, Any] = <factory>,
-    dont_filter: bool = False,
-    errback: Callable[..., Any] | str | None = None,
-    depth: int = 0,
-    browser: bool = False,
-    method: str | None = None,
-    form: Any = None,
-    json: Any = None,
-    body: bytes | str | None = None,
-    referer: str | None = None,
-    retry_post: bool = False,
-    proxy: str | None = None,
-    kind: str | None = None,
-    content_type: str | None = None,
-    timeout: float | None = None,
-    max_redirects: int | None = None,
-    allow_redirects: bool = True,
-    auth: tuple[str, str] | None = None,
-    cookies: Any = None,
-    steps: list[Any] | None = None,
-    cb_kwargs: dict[str, Any] = <factory>,
-) -> None
+class Request:
+    def __init__(
+        url: str,
+        callback: Callable[..., Any] | str | None = None,
+        priority: int = 0,
+        headers: Headers = None,
+        meta: dict[str, Any] = ...,
+        dont_filter: bool = False,
+        errback: Callable[..., Any] | str | None = None,
+        depth: int = 0,
+        browser: bool = False,
+        method: str | None = None,
+        form: Any = None,
+        json: Any = None,
+        body: bytes | str | None = None,
+        referer: str | None = None,
+        retry_post: bool = False,
+        proxy: str | None = None,
+        kind: str | None = None,
+        content_type: str | None = None,
+        timeout: float | None = None,
+        max_redirects: int | None = None,
+        allow_redirects: bool = True,
+        auth: tuple[str, str] | None = None,
+        cookies: Any = None,
+        steps: list[Any] | None = None,
+        cb_kwargs: dict[str, Any] = ...,
+    ) -> None: ...
 ```
 
 A page to fetch in a crawl, and what to do with it.
@@ -203,12 +205,13 @@ request's own host by default). None of them applies in Chrome.
 ## `netweir.Page`
 
 ```python
-class Page(
-    response: Response,
-    request: Request | None = None,
-    root: Node | None = None,
-    parse: tuple[float | None, bool] = (None, False),
-)
+class Page:
+    def __init__(
+        response: Response,
+        request: Request | None = None,
+        root: Node | None = None,
+        parse: tuple[float | None, bool] = (None, False),
+    ): ...
 ```
 
 A fetched page: the response, and the document parsed from it.
@@ -252,13 +255,14 @@ A fetched page: the response, and the document parsed from it.
 ## `netweir.Form`
 
 ```python
-class Form(
-    method: str,
-    action: str,
-    fields: list[tuple[str, str | File]],
-    enctype: str = 'application/x-www-form-urlencoded',
-    referer: str | None = None,
-) -> None
+class Form:
+    def __init__(
+        method: str,
+        action: str,
+        fields: list[tuple[str, str | File]],
+        enctype: str = 'application/x-www-form-urlencoded',
+        referer: str | None = None,
+    ) -> None: ...
 ```
 
 A form ready to submit: where to, how, the fields in the order the
@@ -275,7 +279,7 @@ in a crawl yield ``form.request(callback=...)``.
 ## `netweir.submit`
 
 ```python
-submit(
+def submit(
     form: Form,
     profile: str = 'chrome',
     headers: Headers = None,
@@ -283,7 +287,7 @@ submit(
     timeout: float = 30.0,
     raise_on_block: bool = True,
     max_size: int | None = None,
-) -> Page
+) -> Page: ...
 ```
 
 Submits a form read with ``page.form()``, from its page. Use a
@@ -292,11 +296,12 @@ Client's ``submit`` to keep the cookies the page was fetched with.
 ## `netweir.File`
 
 ```python
-class File(
-    filename: str = '',
-    data: bytes = b'',
-    content_type: str = 'application/octet-stream',
-) -> None
+class File:
+    def __init__(
+        filename: str = '',
+        data: bytes = b'',
+        content_type: str = 'application/octet-stream',
+    ) -> None: ...
 ```
 
 A file in a form's fields: what a file input sends. An input with
@@ -306,7 +311,7 @@ send it.
 ## `netweir.page_url`
 
 ```python
-page_url() -> Field
+def page_url() -> Field: ...
 ```
 
 A field holding the URL of the page the item was read from.

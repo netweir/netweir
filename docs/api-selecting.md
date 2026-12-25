@@ -5,7 +5,8 @@ Every public name in this part of `netweir`, generated from the package itself. 
 ## `netweir.Node`
 
 ```python
-class Node()
+class Node:
+    def __init__(): ...
 ```
 
 A node in a parsed document: an element, a piece of text, a comment, or
@@ -78,7 +79,8 @@ the document itself.
 ## `netweir.Selection`
 
 ```python
-class Selection()
+class Selection:
+    def __init__(): ...
 ```
 
 The results of a query, in document order. Indexing gives a Node for an
@@ -104,12 +106,12 @@ element or comment and a str for text and attribute values.
 ## `netweir.parse`
 
 ```python
-parse(
+def parse(
     html: str,
     timeout: float | None=None,
     type: Literal['html', 'xml'] | None=None,
     recover: bool=False,
-) -> Node
+) -> Node: ...
 ```
 
 Parses an HTML document, or with `type="xml"` an XML one, and returns
@@ -123,7 +125,7 @@ repaired is, and a warning says what.
 ## `netweir.css`
 
 ```python
-css(
+def css(
     query: str,
     *,
     re: str | None = None,
@@ -132,7 +134,7 @@ css(
     strip: bool = False,
     default: Any = None,
     track: str | None = None,
-) -> Field
+) -> Field: ...
 ```
 
 A field found by a CSS query (with ``::text`` and ``::attr()``).
@@ -150,7 +152,7 @@ to the finished value in Python. Nothing found gives ``default``.
 ## `netweir.xpath`
 
 ```python
-xpath(
+def xpath(
     query: str,
     *,
     re: str | None = None,
@@ -159,7 +161,7 @@ xpath(
     strip: bool = False,
     default: Any = None,
     track: str | None = None,
-) -> Field
+) -> Field: ...
 ```
 
 A field found by an XPath 1.0 query; see ``css`` for the options.
@@ -167,7 +169,7 @@ A field found by an XPath 1.0 query; see ``css`` for the options.
 ## `netweir.jmespath`
 
 ```python
-jmespath(expression: str, data: Any) -> Any
+def jmespath(expression: str, data: Any) -> Any: ...
 ```
 
 ``data`` (dicts, lists and plain values, as ``json.loads`` or
@@ -176,7 +178,7 @@ jmespath(expression: str, data: Any) -> Any
 ## `netweir.js_data`
 
 ```python
-js_data(text: str, all: bool=False) -> Any
+def js_data(text: str, all: bool=False) -> Any: ...
 ```
 
 The first JavaScript object or array literal in `text`, as Python
@@ -185,13 +187,13 @@ values, or None. With all=True, a list of every one, in order.
 ## `netweir.markdown`
 
 ```python
-markdown(
+def markdown(
     query: str | None = None,
     *,
     main_only: bool = False,
     all: bool = False,
     default: Any = None,
-) -> Field
+) -> Field: ...
 ```
 
 A field holding an element's Markdown, as ``Node.markdown`` gives
@@ -203,13 +205,13 @@ content gives ``default``. ``all`` gives one per element found.
 ## `netweir.clean_text`
 
 ```python
-clean_text(
+def clean_text(
     query: str | None = None,
     *,
     main_only: bool = False,
     all: bool = False,
     default: Any = None,
-) -> Field
+) -> Field: ...
 ```
 
 A field holding an element's text as a reader sees it, as
@@ -218,14 +220,14 @@ A field holding an element's text as a reader sees it, as
 ## `netweir.chunks`
 
 ```python
-chunks(
+def chunks(
     query: str | None = None,
     *,
     max_chars: int = 2000,
     overlap: int = 0,
     main_only: bool = True,
     default: Any = None,
-) -> Field
+) -> Field: ...
 ```
 
 A field holding an element's Markdown in chunks for retrieval, as
@@ -237,13 +239,14 @@ it has none.
 ## `netweir.Chunk`
 
 ```python
-class Chunk(
-    id: str,
-    text: str,
-    headings: tuple[str, ...],
-    index: int,
-    url: str | None,
-) -> None
+class Chunk:
+    def __init__(
+        id: str,
+        text: str,
+        headings: tuple[str, ...],
+        index: int,
+        url: str | None,
+    ) -> None: ...
 ```
 
 A piece of a page's Markdown, sized for retrieval, from

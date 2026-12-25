@@ -45,15 +45,16 @@ Names in it: `DEFAULT_MODEL`, `Error`, `Refused`, `extract`, `extract_async`.
 ## `netweir.Article`
 
 ```python
-class Article(
-    title: str | None = None,
-    byline: str | None = None,
-    published: datetime.datetime | None = None,
-    image: str | None = None,
-    language: str | None = None,
-    text: str | None = None,
-    html: str | None = None,
-) -> None
+class Article:
+    def __init__(
+        title: str | None = None,
+        byline: str | None = None,
+        published: datetime.datetime | None = None,
+        image: str | None = None,
+        language: str | None = None,
+        text: str | None = None,
+        html: str | None = None,
+    ) -> None: ...
 ```
 
 What a page says about the article on it, each field None when the
@@ -68,7 +69,8 @@ read as ``parse_date`` reads it. ``image`` is absolute.
 ## `netweir.Price`
 
 ```python
-class Price(amount: Decimal, currency: str | None = None) -> None
+class Price:
+    def __init__(amount: Decimal, currency: str | None = None) -> None: ...
 ```
 
 A price: ``amount`` as a Decimal and ``currency`` as written next to
@@ -82,7 +84,7 @@ it (``"£"``, ``"USD"``, ``"zł"``), or None. Exports as
 ## `netweir.parse_price`
 
 ```python
-parse_price(text: str) -> Price | None
+def parse_price(text: str) -> Price | None: ...
 ```
 
 The first price in ``text``, or None when there's no number in it.
@@ -94,12 +96,12 @@ point.
 ## `netweir.parse_date`
 
 ```python
-parse_date(
+def parse_date(
     text: str,
     *,
     day_first: bool | None = None,
     now: datetime.datetime | datetime.date | None = None,
-) -> datetime.datetime | None
+) -> datetime.datetime | None: ...
 ```
 
 The date in ``text`` as a datetime, or None when it isn't one that's
@@ -118,7 +120,7 @@ on the calendar, so ``1 day ago`` is the same clock time yesterday.
 ## `netweir.parse_availability`
 
 ```python
-parse_availability(text: str) -> str | None
+def parse_availability(text: str) -> str | None: ...
 ```
 
 "InStock" or "OutOfStock", or None when `text` doesn't say.
@@ -126,7 +128,7 @@ parse_availability(text: str) -> str | None
 ## `netweir.parse_gtin`
 
 ```python
-parse_gtin(text: str) -> dict[str, str] | None
+def parse_gtin(text: str) -> dict[str, str] | None: ...
 ```
 
 The product code in `text` as {type, value}, or None.
@@ -134,7 +136,7 @@ The product code in `text` as {type, value}, or None.
 ## `netweir.parse_rating`
 
 ```python
-parse_rating(text: str) -> dict[str, float | int | None] | None
+def parse_rating(text: str) -> dict[str, float | int | None] | None: ...
 ```
 
 The rating in `text` as {rating_value, best_rating, review_count}, or
@@ -143,7 +145,7 @@ None.
 ## `netweir.parse_salary`
 
 ```python
-parse_salary(text: str) -> dict[str, str | None] | None
+def parse_salary(text: str) -> dict[str, str | None] | None: ...
 ```
 
 The salary in `text` as {raw, value_min, value_max, rate_type,

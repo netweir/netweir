@@ -112,6 +112,9 @@ def _tidy(text: str) -> str:
     (the package's `from __future__ import annotations` keeps them as strings)."""
     text = re.sub(r"\((self|cls)(, /)?(, )?", "(", text)
     text = re.sub(r": '([^']*)'", r": \1", text)
+    # A default that only has a repr like <factory> or <object at 0x...>
+    # isn't Python, and an address would change every run: show it as ...
+    text = re.sub(r"= <[^>]*>", "= ...", text)
     return re.sub(r"-> '([^']*)'", r"-> \1", text)
 
 
@@ -128,7 +131,7 @@ def signatures(owner: object, name: str | None = None) -> list[str]:
     try:
         return [_tidy(str(inspect.signature(obj)))]
     except (TypeError, ValueError):
-        return [_tidy(s) for s in stub.get(key, ["(...)"])]
+        return [_tidy(s) for s in stub.get(key, ["(*args, **kwargs)"])]
 
 
 def signature(owner: object, name: str | None = None) -> str:
@@ -137,8 +140,10 @@ def signature(owner: object, name: str | None = None) -> str:
 
 
 def _block(prefix: str, sig: str) -> str:
-    """prefix + sig, its parameters one to a line when it's long."""
-    line = f"{prefix}{sig}"
+    """A stub line, `def name(params) -> returns: ...`, its parameters one to
+    a line when it's long. Valid Python, as tests/test_docs.py wants every
+    python block to be."""
+    line = f"{prefix}{sig}: ..."
     if len(line) <= 88:
         return line
     m = re.match(r"\((.*)\)( -> .*)?$", sig, re.S)
@@ -158,7 +163,7 @@ def _block(prefix: str, sig: str) -> str:
     if current.strip():
         params.append(current.strip())
     body = "".join(f"    {p},\n" for p in params)
-    return f"{prefix}(\n{body}){m[2] or ''}"
+    return f"{prefix}(\n{body}){m[2] or ''}: ..."
 
 
 def describe(name: str) -> str:
@@ -214,7 +219,11 @@ def _entry(name: str) -> list[str]:
         if not issubclass(obj, BaseException):
             lines += [
                 "```python",
-                *[_block(f"class {name}", s) for s in signatures(obj)],
+                f"class {name}:",
+                *[
+                    "\n".join(f"    {line}" for line in _block("def __init__", s).split("\n"))
+                    for s in signatures(obj)
+                ],
                 "```",
                 "",
             ]
@@ -244,7 +253,7 @@ def _entry(name: str) -> list[str]:
     if callable(obj):
         lines += [
             "```python",
-            *[_block(name, s) for s in signatures(obj)],
+            *[_block(f"def {name}", s) for s in signatures(obj)],
             "```",
             "",
             describe(name),

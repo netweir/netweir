@@ -5,21 +5,22 @@ Every public name in this part of `netweir`, generated from the package itself. 
 ## `netweir.browser`
 
 ```python
-class browser(
-    executable: str | os.PathLike[str] | None = None,
-    *,
-    headless: bool = True,
-    args: Sequence[str] = (),
-    timeout: float = 30.0,
-    proxy: str | None = None,
-    connect: str | None = None,
-    user_data_dir: str | os.PathLike[str] | None = None,
-    dialog_pause: tuple[float, float] = (0.5, 1.5),
-    environment: Environment | None = None,
-    worker_header_order: bool = False,
-    engine: "Literal['chrome', 'firefox']" = 'chrome',
-    stealth: bool = True,
-)
+class browser:
+    def __init__(
+        executable: str | os.PathLike[str] | None = None,
+        *,
+        headless: bool = True,
+        args: Sequence[str] = (),
+        timeout: float = 30.0,
+        proxy: str | None = None,
+        connect: str | None = None,
+        user_data_dir: str | os.PathLike[str] | None = None,
+        dialog_pause: tuple[float, float] = (0.5, 1.5),
+        environment: Environment | None = None,
+        worker_header_order: bool = False,
+        engine: "Literal['chrome', 'firefox']" = 'chrome',
+        stealth: bool = True,
+    ): ...
 ```
 
 Starts Chrome, or Firefox with ``engine="firefox"``. Use it either way:
@@ -84,7 +85,8 @@ frames and workers took 292 ms where it took 200.
 ## `netweir.Browser`
 
 ```python
-class Browser()
+class Browser:
+    def __init__(): ...
 ```
 
 A running Chrome or Firefox. Closing it closes every page.
@@ -105,7 +107,8 @@ A running Chrome or Firefox. Closing it closes every page.
 ## `netweir.BrowserContext`
 
 ```python
-class BrowserContext()
+class BrowserContext:
+    def __init__(): ...
 ```
 
 Pages that share cookies and storage.
@@ -130,7 +133,8 @@ Pages that share cookies and storage.
 ## `netweir.BrowserPage`
 
 ```python
-class BrowserPage()
+class BrowserPage:
+    def __init__(): ...
 ```
 
 A page in Chrome.
@@ -205,7 +209,8 @@ A page in Chrome.
 ## `netweir.BrowserFrame`
 
 ```python
-class BrowserFrame()
+class BrowserFrame:
+    def __init__(): ...
 ```
 
 A frame of a page: its own document, or one in an <iframe>, from the
@@ -235,7 +240,8 @@ page's site or another. Selectors find elements in its document.
 ## `netweir.BrowserRequest`
 
 ```python
-class BrowserRequest()
+class BrowserRequest:
+    def __init__(): ...
 ```
 
 A request the page made.
@@ -251,7 +257,8 @@ A request the page made.
 ## `netweir.BrowserResponse`
 
 ```python
-class BrowserResponse()
+class BrowserResponse:
+    def __init__(): ...
 ```
 
 A response the page got: the main document's to a navigation, or any
@@ -271,7 +278,8 @@ other the page's listeners heard about.
 ## `netweir.BrowserDialog`
 
 ```python
-class BrowserDialog()
+class BrowserDialog:
+    def __init__(): ...
 ```
 
 A dialog the page is waiting on: an alert, a confirm, a prompt or a
@@ -291,7 +299,8 @@ answer reaches the page once a person could have given it.
 ## `netweir.BrowserDownload`
 
 ```python
-class BrowserDownload()
+class BrowserDownload:
+    def __init__(): ...
 ```
 
 A file the page downloads, into a folder of its context's own that

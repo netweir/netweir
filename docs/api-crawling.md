@@ -5,7 +5,8 @@ Every public name in this part of `netweir`, generated from the package itself. 
 ## `netweir.Spider`
 
 ```python
-class Spider()
+class Spider:
+    def __init__(): ...
 ```
 
 Subclass this. Set ``start_urls`` (or override ``start``), write
@@ -36,76 +37,77 @@ generator, a generator, a coroutine or a plain function.
 ## `netweir.Settings`
 
 ```python
-class Settings(
-    profile: str = 'chrome',
-    proxy: str | None = None,
-    timeout: float = 30.0,
-    max_response_size: int | None = 67108864,
-    xml_recover: bool = False,
-    parse_timeout: float | None = 10.0,
-    concurrency: int = 64,
-    per_domain: int = 8,
-    obey_robots: bool = True,
-    robots_agent: str = 'netweir',
-    obey_tdmrep: bool = True,
-    throttle: bool = True,
-    start_delay: float = 1.0,
-    min_delay: float = 0.0,
-    max_delay: float = 60.0,
-    target_concurrency: float = 1.0,
-    max_depth: int | None = None,
-    max_pages_per_domain: int | None = None,
-    max_items: int | None = None,
-    max_pages: int | None = None,
-    max_errors: int | None = None,
-    max_time: float | None = None,
-    max_memory: int | None = None,
-    memory_warning: int | None = None,
-    retries: int = 3,
-    backoff_base: float = 1.0,
-    backoff_max: float = 60.0,
-    retry_http_codes: tuple[int, ...] = (408, 429, 500, 502, 503, 504, 522, 524),
-    max_redirects: int = 20,
-    verify: bool | str | os.PathLike = True,
-    http3: bool = True,
-    http_auth: tuple[str, str] | None = None,
-    http_auth_domain: str | None = None,
-    saved_logins: tuple = (),
-    proxies: tuple[str, ...] = (),
-    proxy_rotation: str = 'on_block',
-    proxy_failures: int = 3,
-    proxy_cooldown: float = 60.0,
-    breaker_window: int = 50,
-    breaker_ratio: float = 0.3,
-    breaker_pause: float = 300.0,
-    checkpoint: str | None = None,
-    queue: str | None = None,
-    queue_key: str | None = None,
-    queue_lease: float = 60.0,
-    queue_idle: float | None = 30.0,
-    cache: str | None = None,
-    cache_expiry: float | None = None,
-    deltafetch: str | None = None,
-    deltafetch_reset: bool = False,
-    warc: str | None = None,
-    har: str | None = None,
-    track_threshold: float = 0.75,
-    fail_fast: bool = False,
-    workers: int = 1,
-    browser: str = 'off',
-    browser_engine: str = 'chrome',
-    browser_pages: int = 4,
-    browser_block: tuple[str, ...] = (),
-    browser_environment: Mapping[str, Any] | None = None,
-    browser_worker_header_order: bool = False,
-    browser_steps: tuple[dict[str, Any], ...] = (),
-    browser_steps_max: float | None = 120.0,
-    browser_upload_dir: str | None = None,
-    stats_interval: float | None = 60.0,
-    metrics_port: int | None = None,
-    metrics_host: str = '127.0.0.1',
-    metrics_allowed_hosts: tuple[str, ...] = (),
-) -> None
+class Settings:
+    def __init__(
+        profile: str = 'chrome',
+        proxy: str | None = None,
+        timeout: float = 30.0,
+        max_response_size: int | None = 67108864,
+        xml_recover: bool = False,
+        parse_timeout: float | None = 10.0,
+        concurrency: int = 64,
+        per_domain: int = 8,
+        obey_robots: bool = True,
+        robots_agent: str = 'netweir',
+        obey_tdmrep: bool = True,
+        throttle: bool = True,
+        start_delay: float = 1.0,
+        min_delay: float = 0.0,
+        max_delay: float = 60.0,
+        target_concurrency: float = 1.0,
+        max_depth: int | None = None,
+        max_pages_per_domain: int | None = None,
+        max_items: int | None = None,
+        max_pages: int | None = None,
+        max_errors: int | None = None,
+        max_time: float | None = None,
+        max_memory: int | None = None,
+        memory_warning: int | None = None,
+        retries: int = 3,
+        backoff_base: float = 1.0,
+        backoff_max: float = 60.0,
+        retry_http_codes: tuple[int, ...] = (408, 429, 500, 502, 503, 504, 522, 524),
+        max_redirects: int = 20,
+        verify: bool | str | os.PathLike = True,
+        http3: bool = True,
+        http_auth: tuple[str, str] | None = None,
+        http_auth_domain: str | None = None,
+        saved_logins: tuple = (),
+        proxies: tuple[str, ...] = (),
+        proxy_rotation: str = 'on_block',
+        proxy_failures: int = 3,
+        proxy_cooldown: float = 60.0,
+        breaker_window: int = 50,
+        breaker_ratio: float = 0.3,
+        breaker_pause: float = 300.0,
+        checkpoint: str | None = None,
+        queue: str | None = None,
+        queue_key: str | None = None,
+        queue_lease: float = 60.0,
+        queue_idle: float | None = 30.0,
+        cache: str | None = None,
+        cache_expiry: float | None = None,
+        deltafetch: str | None = None,
+        deltafetch_reset: bool = False,
+        warc: str | None = None,
+        har: str | None = None,
+        track_threshold: float = 0.75,
+        fail_fast: bool = False,
+        workers: int = 1,
+        browser: str = 'off',
+        browser_engine: str = 'chrome',
+        browser_pages: int = 4,
+        browser_block: tuple[str, ...] = (),
+        browser_environment: Mapping[str, Any] | None = None,
+        browser_worker_header_order: bool = False,
+        browser_steps: tuple[dict[str, Any], ...] = (),
+        browser_steps_max: float | None = 120.0,
+        browser_upload_dir: str | None = None,
+        stats_interval: float | None = 60.0,
+        metrics_port: int | None = None,
+        metrics_host: str = '127.0.0.1',
+        metrics_allowed_hosts: tuple[str, ...] = (),
+    ) -> None: ...
 ```
 
 How a crawl behaves. Every field has a polite default.
@@ -113,23 +115,24 @@ How a crawl behaves. Every field has a polite default.
 ## `netweir.Follow`
 
 ```python
-class Follow(
-    css: str | None = None,
-    *,
-    xpath: str | None = None,
-    navigation: type[Item] | None = None,
-    part: str | None = None,
-    extract: type[Item] | None = None,
-    callback: Callable[..., Any] | str | None = None,
-    follow: bool | None = None,
-    priority: int = 0,
-    allow: Iterable[str] = (),
-    deny: Iterable[str] = (),
-    allow_domains: Iterable[str] = (),
-    deny_domains: Iterable[str] = (),
-    browser: bool = False,
-    steps: Iterable[Any] | None = None,
-)
+class Follow:
+    def __init__(
+        css: str | None = None,
+        *,
+        xpath: str | None = None,
+        navigation: type[Item] | None = None,
+        part: str | None = None,
+        extract: type[Item] | None = None,
+        callback: Callable[..., Any] | str | None = None,
+        follow: bool | None = None,
+        priority: int = 0,
+        allow: Iterable[str] = (),
+        deny: Iterable[str] = (),
+        allow_domains: Iterable[str] = (),
+        deny_domains: Iterable[str] = (),
+        browser: bool = False,
+        steps: Iterable[Any] | None = None,
+    ): ...
 ```
 
 A link rule for a Spider's ``rules``.
@@ -180,7 +183,8 @@ holds the name.
 ## `netweir.Extract`
 
 ```python
-class Extract(item: type[Item], *, when: str | None = None)
+class Extract:
+    def __init__(item: type[Item], *, when: str | None = None): ...
 ```
 
 A rule for a Spider's ``rules`` that takes ``item`` from the pages
@@ -209,7 +213,8 @@ gives no second one.
 ## `netweir.Item`
 
 ```python
-class Item()
+class Item:
+    def __init__(): ...
 ```
 
 Subclass this and give it fields::
@@ -229,7 +234,8 @@ keys in the order the fields are written.
 ## `netweir.Route`
 
 ```python
-class Route()
+class Route:
+    def __init__(): ...
 ```
 
 A request held in Chrome until a route handler decides about it:
@@ -283,7 +289,8 @@ Names in it: `answer_dialogs`, `call`, `check`, `click`, `double_click`, `evalua
 ## `netweir.Stats`
 
 ```python
-class Stats(read: Callable[[], dict[str, Any]] | None = None)
+class Stats:
+    def __init__(read: Callable[[], dict[str, Any]] | None = None): ...
 ```
 
 A crawl's stats: read-only, a fresh snapshot at every read while
@@ -318,13 +325,14 @@ a plain dict to hand to anything else.
 ## `netweir.Checks`
 
 ```python
-class Checks(
-    min_items: int | None = None,
-    max_error_rate: float | None = None,
-    max_invalid: float | None = None,
-    coverage: dict[str, float] | None = None,
-    finish_reasons: tuple[str, ...] | None = None,
-) -> None
+class Checks:
+    def __init__(
+        min_items: int | None = None,
+        max_error_rate: float | None = None,
+        max_invalid: float | None = None,
+        coverage: dict[str, float] | None = None,
+        finish_reasons: tuple[str, ...] | None = None,
+    ) -> None: ...
 ```
 
 Checks a crawl once it has ended; each is off unless given.
@@ -340,7 +348,8 @@ as ("finished",).
 ## `netweir.validate`
 
 ```python
-class validate(schema: Any, drop: bool = True)
+class validate:
+    def __init__(schema: Any, drop: bool = True): ...
 ```
 
 A pipeline stage that checks each item against ``schema``: a JSON
@@ -360,7 +369,8 @@ item, or None if it fails; ``errors(item)`` says why.
 ## `netweir.Queue`
 
 ```python
-class Queue(url, key)
+class Queue:
+    def __init__(url, key): ...
 ```
 
 A crawl's shared queue in Redis, from outside the crawl: to feed it
@@ -382,11 +392,12 @@ A subclass of `ConnectionError`.
 ## `netweir.Records`
 
 ```python
-class Records(
-    selector: str,
-    columns: list[dict[str, str]],
-    rows: list[dict[str, str | None]],
-) -> None
+class Records:
+    def __init__(
+        selector: str,
+        columns: list[dict[str, str]],
+        rows: list[dict[str, str | None]],
+    ) -> None: ...
 ```
 
 A page's main repeated region: table rows, cards or list entries.
@@ -416,14 +427,15 @@ every N items, named by ``{batch}`` (and ``{time}``) in the path.
 ## `netweir.files`
 
 ```python
-class files(
-    store: Any,
-    *,
-    urls_field: str = 'file_urls',
-    result_field: str = 'files',
-    expires: float | datetime.timedelta | None = datetime.timedelta(days=90),
-    per_jar: bool = False,
-)
+class files:
+    def __init__(
+        store: Any,
+        *,
+        urls_field: str = 'file_urls',
+        result_field: str = 'files',
+        expires: float | datetime.timedelta | None = datetime.timedelta(days=90),
+        per_jar: bool = False,
+    ): ...
 ```
 
 A pipeline stage that downloads the URLs an item lists in
@@ -445,17 +457,18 @@ with ``per_jar``, a named jar's copy is fetched and stored apart, at
 ## `netweir.images`
 
 ```python
-class images(
-    store: Any,
-    *,
-    urls_field: str = 'image_urls',
-    result_field: str = 'images',
-    thumbs: dict[str, tuple[int, int]] | None = None,
-    min_size: tuple[int, int] | None = None,
-    max_pixels: int = 25000000,
-    expires: float | datetime.timedelta | None = datetime.timedelta(days=90),
-    per_jar: bool = False,
-)
+class images:
+    def __init__(
+        store: Any,
+        *,
+        urls_field: str = 'image_urls',
+        result_field: str = 'images',
+        thumbs: dict[str, tuple[int, int]] | None = None,
+        min_size: tuple[int, int] | None = None,
+        max_pixels: int = 25000000,
+        expires: float | datetime.timedelta | None = datetime.timedelta(days=90),
+        per_jar: bool = False,
+    ): ...
 ```
 
 ``files`` for images: each is converted to an RGB JPEG at
@@ -554,7 +567,8 @@ model, if that matters. The report file records the full URL.
 ## `netweir.CSVFeedSpider`
 
 ```python
-class CSVFeedSpider()
+class CSVFeedSpider:
+    def __init__(): ...
 ```
 
 A spider for CSV feeds: each row goes to ``parse_row(page, row)``,
@@ -584,7 +598,8 @@ fields than there are headers is skipped, with a warning.
 ## `netweir.XMLFeedSpider`
 
 ```python
-class XMLFeedSpider()
+class XMLFeedSpider:
+    def __init__(): ...
 ```
 
 A spider for XML feeds: each element named ``itertag`` goes to
