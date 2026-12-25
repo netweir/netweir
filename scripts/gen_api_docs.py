@@ -82,7 +82,7 @@ GUIDES = {
 def _stub() -> dict[str, list[str]]:
     """Signatures from _native.pyi: "Class.method" or "function" -> each
     overload's "(params) -> returns", in the stub's order."""
-    tree = ast.parse((ROOT / "python" / "netweir" / "_native.pyi").read_text())
+    tree = ast.parse((ROOT / "python" / "netweir" / "_native.pyi").read_text(encoding="utf-8"))
     out: dict[str, list[str]] = {}
 
     def sig(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
@@ -283,8 +283,8 @@ def main() -> None:
     for area in AREAS:
         path = ROOT / "docs" / f"api-{area}.md"
         page = render(area)
-        if not path.exists() or path.read_text() != page:
-            path.write_text(page)
+        if not path.exists() or path.read_text(encoding="utf-8") != page:
+            path.write_text(page, encoding="utf-8")
             print(f"wrote {path.relative_to(ROOT)}")
 
 

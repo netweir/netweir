@@ -28,7 +28,7 @@ def test_every_public_name_is_on_exactly_one_page():
 def test_page_matches_the_package(area):
     path = ROOT / "docs" / f"api-{area}.md"
     assert path.exists(), f"no page for {area}; run scripts/gen_api_docs.py"
-    assert path.read_text() == gen.render(area), (
+    assert path.read_text(encoding="utf-8") == gen.render(area), (
         f"docs/api-{area}.md is out of date; run scripts/gen_api_docs.py"
     )
 

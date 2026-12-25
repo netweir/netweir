@@ -153,10 +153,10 @@ def render(command: str, existing: str = "", parser: argparse.ArgumentParser | N
 def main() -> None:
     for command in commands():
         path = ROOT / "docs" / f"cli-{command}.md"
-        existing = path.read_text() if path.exists() else ""
+        existing = path.read_text(encoding="utf-8") if path.exists() else ""
         page = render(command, existing)
         if page != existing:
-            path.write_text(page)
+            path.write_text(page, encoding="utf-8")
             print(f"wrote {path.relative_to(ROOT)}")
 
 

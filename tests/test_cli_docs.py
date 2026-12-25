@@ -26,9 +26,9 @@ def test_every_command_has_a_page():
 def test_page_matches_the_parser(command):
     path = ROOT / "docs" / f"cli-{command}.md"
     assert path.exists(), f"no page for `netweir {command}`; run scripts/gen_cli_docs.py"
-    assert path.read_text() == gen.render(command, path.read_text()), (
-        f"docs/cli-{command}.md is out of date; run scripts/gen_cli_docs.py"
-    )
+    assert path.read_text(encoding="utf-8") == gen.render(
+        command, path.read_text(encoding="utf-8")
+    ), f"docs/cli-{command}.md is out of date; run scripts/gen_cli_docs.py"
 
 
 def test_a_new_option_changes_the_page():
