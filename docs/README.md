@@ -6,6 +6,11 @@
 - [Trying a page](shell.md): the page Netweir gets, on stdout, in your browser or at a Python prompt.
 - [Projects](project.md): `startproject`, `genspider`, `list`, `parse`, `check` (Scrapy's contracts) and `version`.
 
+## Tutorials
+
+- [Tutorial: your first spider](tutorial-first-spider.md): walk a shop's pages, open each book, save 1,000 books to a file, in about 15 minutes.
+- [Tutorial: crawl with a checkpoint](tutorial-checkpoints.md): stop a crawl partway and finish it later, every book once.
+
 ## Guides
 
 - [Fetching pages](fetching.md): query strings, logins, redirects, timeouts and certificates.
