@@ -431,7 +431,7 @@ page the crawl was going to fetch anyway. Two can reach further:
 
 A call step, callback or errback from data must also name a method of
 your own spider's classes, private `_names` included, or one of the few
-of netweir.Spider's that netweir itself calls as callbacks: `parse`,
+of `netweir.Spider`'s that Netweir itself calls as callbacks: `parse`,
 `on_block` and `_sitemap`. A dunder (`__init__`) is refused, and so is
 the rest of netweir.Spider: a queue entry naming `closed`, `crawl` or
 `run` would otherwise call the spider's own machinery mid-crawl. That
