@@ -1,26 +1,39 @@
 # Netweir documentation
 
+## Get started
+
 - [Getting started](getting-started.md): install, fetch a page, write and run a spider.
-- [Fetching pages](fetching.md): query strings, logins, redirects, timeouts and certificates.
-- [Selecting](selecting.md): CSS, XPath and Beautiful Soup style queries; changing the page; elements like one you found; JMESPath over JSON; structured data, articles, Markdown and chunks for retrieval, prices, dates and the data in scripts.
-- [XML, feeds and CSV](xml.md): XML responses, namespaces, the limits on hostile XML, XMLFeedSpider and CSVFeedSpider.
-- [Auto-extraction](extraction.md): products, listings, job postings and articles read without selectors, in the common item schema, with one wrong field pinned by a selector.
-- [Fields a language model reads](llm.md): `netweir.llm.extract`, for pages no auto-extraction type covers: describe the fields, and Claude reads them.
-- [Item loaders](loaders.md): filling items as Scrapy's loaders do, with input and output processors.
 - [Trying a page](shell.md): the page Netweir gets, on stdout, in your browser or at a Python prompt.
 - [Projects](project.md): `startproject`, `genspider`, `list`, `parse`, `check` (Scrapy's contracts) and `version`.
+
+## Guides
+
+- [Fetching pages](fetching.md): query strings, logins, redirects, timeouts and certificates.
 - [Forms, logins and APIs](forms.md): POST and other methods, form submission, JSON APIs.
 - [Sessions and cookies](sessions.md): a client's cookies, storage state files, logging in with Chrome and crawling over HTTP, several users in one crawl.
+- [Selecting](selecting.md): CSS, XPath and Beautiful Soup style queries; changing the page; elements like one you found; JMESPath over JSON; structured data, articles, Markdown and chunks for retrieval, prices, dates and the data in scripts.
+- [XML, feeds and CSV](xml.md): XML responses, namespaces, the limits on hostile XML, XMLFeedSpider and CSVFeedSpider.
 - [Crawling](crawling.md): spiders, requests, pipelines, downloading files and images, middlewares, signals, watching a running crawl, exporters and the command line.
 - [Declarative spiders](declarative.md): items and rules that run in Rust.
-- [Self-healing](self-healing.md): blocks, checkpoints, tracked selectors and repair proposals.
-- [One crawl, many machines](distributed.md): processes on several machines sharing one queue in Redis.
+- [Item loaders](loaders.md): filling items as Scrapy's loaders do, with input and output processors.
 - [Browser](browser.md): drive Chrome for pages that need JavaScript.
-- [Netweir for AI agents](mcp.md): `netweir mcp`, an MCP server that lets Claude, Cursor and other agents fetch pages and read them as Markdown, chunks or data.
 - [Steps](steps.md): clicks, typing, scrolling and waits a request does in Chrome before its callback, as data; coming from Zyte API, scrapy-playwright, Scrapling or Crawlee.
 - [A page's environment](environment.md): viewport, screen, phones, language, time zone, location, permissions and the rest, the same everywhere a site looks.
+- [Self-healing](self-healing.md): blocks, checkpoints, tracked selectors and repair proposals.
+- [One crawl, many machines](distributed.md): processes on several machines sharing one queue in Redis.
 - [Running spiders as a service](serve.md): `netweir serve`, jobs scheduled, watched and cancelled over HTTP, as with scrapyd.
+
+## Data and AI
+
+- [Auto-extraction](extraction.md): products, listings, job postings and articles read without selectors, in the common item schema, with one wrong field pinned by a selector.
+- [Fields a language model reads](llm.md): `netweir.llm.extract`, for pages no auto-extraction type covers: describe the fields, and Claude reads them.
+- [Netweir for AI agents](mcp.md): `netweir mcp`, an MCP server that lets Claude, Cursor and other agents fetch pages and read them as Markdown, chunks or data.
+
+## Reference
+
 - [Settings](settings.md): every setting and its default.
+
+## Project
 
 The designs behind it, for anyone working on Netweir:
 
