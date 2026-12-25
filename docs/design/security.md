@@ -58,9 +58,11 @@ own in its repository.
 **Response size.** A crawl reads at most 64 MiB of a response, counted
 after decompression, so a small compressed answer that unpacks to
 gigabytes is stopped too (`max_response_size`). The MCP server reads 64
-MiB at most too; with `browser=true` the browser measures the page, in
-Netweir's own world (`page.content(max_length=...)`), and a page too big
-never leaves it. A one-off `netweir.get()` has no cap
+MiB at most too. With `browser=true` the browser measures the page first,
+in Netweir's own world (`page.content(max_length=...)`): it counts
+characters, so up to 64 Mi of them cross, which is up to about 192 MiB of
+UTF-8, before the byte check refuses what's over 64 MiB. A page longer
+than that never leaves the browser. A one-off `netweir.get()` has no cap
 unless you pass `max_size`.
 
 ## The network
