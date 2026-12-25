@@ -38,7 +38,10 @@ def socket_state():
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
             capture_output=True,
             text=True,
-            timeout=60,
+            # PowerShell's start and the CIM queries took over 60 s on a busy
+            # Windows runner; this only runs to explain a failure, or in its
+            # own test, so waiting longer costs nothing.
+            timeout=180,
         ).stdout
     except (OSError, subprocess.SubprocessError) as e:
         return f"couldn't read it: {e}"
