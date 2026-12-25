@@ -5,7 +5,10 @@ final boss pages it serves, and the figures it takes from a run."""
 
 import importlib.util
 import re
+import sys
 from pathlib import Path
+
+import pytest
 
 _path = Path(__file__).resolve().parent.parent / "bench" / "crawl.py"
 _spec = importlib.util.spec_from_file_location("bench_crawl", _path)
@@ -107,10 +110,12 @@ def test_peak_memory_is_read_from_the_crawlers_own_high_water_mark():
     assert crawl.high_water_mark_bytes("Name:\tx\n") is None
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="the crawl benchmark measures with os.wait4, which Windows lacks",
+)
 def test_a_child_doesnt_inherit_the_benchmarks_memory(tmp_path):
     # A process that uses almost nothing must not be reported at the
     # benchmark's own size, as ru_maxrss did on Linux after fork.
-    import sys
-
     peak = crawl.measured_peak_rss([sys.executable, "-c", "import time; time.sleep(0.5)"])
     assert 0 < peak < 200e6, peak
