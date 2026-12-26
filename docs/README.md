@@ -6,6 +6,7 @@
 - [Trying a page](shell.md): the page Netweir gets, on stdout, in your browser or at a Python prompt.
 - [Projects](project.md): `startproject`, `genspider`, `list`, `parse`, `check` (Scrapy's contracts) and `version`.
 - [Moving from Scrapy](migrate-scrapy.md): one spider ported line by line, what maps to what, and what stays behind.
+- [Moving from requests and Beautiful Soup](migrate-beautiful-soup.md): the same find_all code on a page fetched as Chrome, and the two differences.
 
 ## Tutorials
 
@@ -58,6 +59,9 @@
 - [netweir check](cli-check.md): run the contracts in callbacks' docstrings.
 - [netweir parse](cli-parse.md): run a page through a spider's callback.
 - [netweir version](cli-version.md): Netweir's version.
+- [Glossary](glossary.md): the words these docs use with a meaning of their own.
+
+- [Questions people ask](faq.md): licence, Python versions, browsers, JavaScript, robots.txt, the Cloud, AI keys and security reports.
 - [Troubleshooting](troubleshooting.md): what you see, why, and what to do, for the problems people meet first.
 
 ## Project
