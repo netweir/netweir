@@ -7,6 +7,7 @@
 - [Projects](project.md): `startproject`, `genspider`, `list`, `parse`, `check` (Scrapy's contracts) and `version`.
 - [Moving from Scrapy](migrate-scrapy.md): one spider ported line by line, what maps to what, and what stays behind.
 - [Moving from requests and Beautiful Soup](migrate-beautiful-soup.md): the same find_all code on a page fetched as Chrome, and the two differences.
+- [Moving from Scrapling](migrate-scrapling.md): the same spider and selectors, adaptive selectors as tracked ones, and what maps to what.
 
 ## Tutorials
 
