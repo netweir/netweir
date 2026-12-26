@@ -13,6 +13,7 @@
 - [Tutorial: your first spider](tutorial-first-spider.md): walk a shop's pages, open each book, save 1,000 books to a file, in about 15 minutes.
 - [Tutorial: crawl with a checkpoint](tutorial-checkpoints.md): stop a crawl partway and finish it later, every book once.
 - [Tutorial: scrape behind a login](tutorial-login.md): log in through a form, keep the session, and crawl as a logged-in visitor.
+- [Tutorial: run your spider as a service](tutorial-serve.md): schedule the first tutorial's spider as a job, watch it, and fetch its items.
 
 ## Guides
 
