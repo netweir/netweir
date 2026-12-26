@@ -788,7 +788,12 @@ async fn wait_for_navigation_sees_a_script_redirect() {
     let server = common::serve(vec![
         (
             "/",
-            common::html("<script>setTimeout(() => location = '/next', 300)</script>"),
+            // After the page's own load: on a slow runner a redirect timed
+            // from the script's start could abort that load, and goto then
+            // failed with net::ERR_FAILED before there was anything to wait for.
+            common::html(
+                "<script>addEventListener('load', () => setTimeout(() => location = '/next', 300))</script>",
+            ),
         ),
         ("/next", common::html("<p>next</p>")),
     ]);
