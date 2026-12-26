@@ -344,3 +344,22 @@ def test_the_blocks_tutorials_spider_gets_through_with_one_browser_page(base, tm
     assert stats["breaker_trips"] == 0
     text = DOC.read_text(encoding="utf-8")
     assert "browser_fetches 1, browser_unblocked 1" in text and "items 10" in text
+
+
+def test_the_playwright_guides_netweir_script_reads_every_quote(base, tmp_path, capsys):
+    """docs/migrate-playwright.md's quotes_netweir.py, against the local copy
+    of quotes.toscrape.com/js: it walks the ten pages in the browser."""
+    from docs_quotes import QUOTES, Quotes
+    from local_server import serve
+    from test_docs_migrate_playwright import run
+
+    servers = serve(Quotes)
+    site = f"http://127.0.0.1:{servers[0].server_address[1]}/"
+    try:
+        swap = [("netweir.browser()", f"netweir.browser(engine={ENGINE!r})")]
+        out = run(tmp_path, "quotes_netweir.py", site, capsys, swap)
+    finally:
+        for s in servers:
+            s.shutdown()
+            s.server_close()
+    assert out == f"{QUOTES} quotes\n"
