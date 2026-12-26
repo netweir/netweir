@@ -271,9 +271,10 @@ fn a_dropped_firefox_ends_its_processes() {
     let profile = browser.profile_dir().unwrap().to_path_buf();
     drop(browser);
     drop(runtime);
-    // The watcher asks Firefox to quit and gives it ten seconds.
+    // The watcher asks Firefox to quit and gives it ten seconds, then kills
+    // it; on a loaded Windows runner the kill itself took past 20 s.
     assert!(
-        gone_within(pid, &profile, Duration::from_secs(20)),
+        gone_within(pid, &profile, Duration::from_secs(60)),
         "Firefox {pid} still runs"
     );
 }
@@ -788,7 +789,12 @@ async fn wait_for_navigation_sees_a_script_redirect() {
     let server = common::serve(vec![
         (
             "/",
-            common::html("<script>setTimeout(() => location = '/next', 300)</script>"),
+            // After the page's own load: on a slow runner a redirect timed
+            // from the script's start could abort that load, and goto then
+            // failed with net::ERR_FAILED before there was anything to wait for.
+            common::html(
+                "<script>addEventListener('load', () => setTimeout(() => location = '/next', 300))</script>",
+            ),
         ),
         ("/next", common::html("<p>next</p>")),
     ]);

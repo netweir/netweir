@@ -4,7 +4,7 @@ About 15 minutes. You'll write a spider that walks every page of a bookshop,
 opens each book, and saves 1,000 books with their price, UPC and stock to a
 file.
 
-**You need:** Python 3.10 or later, and `pip install netweir`. The shop is
+**You need:** Python 3.11 or later, and `pip install netweir`. The shop is
 [books.toscrape.com](https://books.toscrape.com/), a site made for
 practising scrapers.
 

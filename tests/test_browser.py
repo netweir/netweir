@@ -287,6 +287,9 @@ async def test_content_with_max_length_is_none_past_it(browser, base):
     # Measured in the browser: a page longer than the limit never reaches Python.
     async with await browser.new_page() as page:
         await page.goto(base + "/")
+        # The page shows #more 200 ms after it loads; read it once it has, or
+        # a slow runner sees it change between the two reads.
+        await page.wait_for("#more")
         whole = await page.content()
         assert await page.content(max_length=len(whole)) == whole
         assert await page.content(max_length=len(whole) - 1) is None
