@@ -52,7 +52,7 @@ redirects to), before everything else; over HTTP/2, which has neither
 pseudo-headers on a GET. Firefox puts it straight before `Connection`. A
 bearer token of your own (`headers={"Authorization": "Bearer ..."}`) goes
 in the same place, and wins over `auth`. Neither goes into a
-[WARC or HAR file](crawling.md#keeping-what-you-fetched): an archive gets
+[WARC or HAR file](recrawling.md#keeping-what-you-fetched): an archive gets
 shared, and a login is yours.
 
 Only Basic is sent. A site that asks for Digest answers with a 401, which

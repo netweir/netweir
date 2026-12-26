@@ -203,7 +203,7 @@ anything failed, so it fits in CI.
 
 Each page goes through the crawl engine with the spider's settings, so
 robots.txt, the profile and middlewares apply. If the spider has a
-[cache](crawling.md#caching-while-you-develop), the check reads from it and
+[cache](recrawling.md#caching-while-you-develop), the check reads from it and
 needs no network after the first run. What the callbacks give is checked
 and then thrown away: nothing is followed, nothing reaches a pipeline, and
 the check writes no checkpoint, WARC or HAR file. A page that never reached

@@ -238,7 +238,7 @@ use a named jar, which keeps all three apart.
   of the request whose page gave the item, each URL once a crawl and
   stored as Scrapy stores it; with `per_jar=True`, each named jar gets
   and keeps its own copy (see
-  [Downloading files and images](crawling.md#downloading-files-and-images)).
+  [Downloading files and images](pipelines.md#downloading-files-and-images)).
 - With `workers`, every jar stays in the main process, where requests are
   sent, so callbacks in any worker see the same session.
 - In a crawl shared by several machines, a request's `cookies` and its

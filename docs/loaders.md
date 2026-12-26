@@ -211,7 +211,7 @@ def reviews(self, page):
 
 Pass the item, not the loader: a loader holds the parsed page, so it
 can't be sent to a [worker
-process](crawling.md#callbacks-in-worker-processes) or saved in a
+process](extending.md#callbacks-in-worker-processes) or saved in a
 checkpoint. With a checkpoint, `meta` has to be JSON, so the item has to
 be a dict there (`dataclasses.asdict(item)` turns a dataclass into one).
 Loaders work in worker processes as they do in one; what comes back is
