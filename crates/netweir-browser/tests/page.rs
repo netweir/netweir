@@ -17,7 +17,7 @@ async fn the_pages_url_keeps_the_fragment_it_was_loaded_with() {
     };
     let server = serve(vec![
         ("/", html("<h1 id=part>Part</h1>")),
-        ("/next", html("<script>location.replace('/#part')</script>")),
+        ("/other", html("<p>Other</p>")),
     ]);
     let page = browser.new_page().await.unwrap();
     // Chrome reports a document's URL and its fragment apart; the page's
@@ -26,7 +26,13 @@ async fn the_pages_url_keeps_the_fragment_it_was_loaded_with() {
         .await
         .unwrap();
     assert_eq!(page.url(), format!("{}/#part", server.url));
-    page.goto(&format!("{}/next", server.url), WaitUntil::Load, None)
+    // A script sending the page to another document with a fragment, once
+    // it has loaded (one that redirects while loading aborts goto in
+    // Firefox).
+    page.goto(&format!("{}/other", server.url), WaitUntil::Load, None)
+        .await
+        .unwrap();
+    page.evaluate("setTimeout(() => location.href = '/#part', 0)")
         .await
         .unwrap();
     page.wait_for("#part", "attached", None).await.unwrap();
