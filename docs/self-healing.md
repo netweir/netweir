@@ -37,7 +37,9 @@ In a crawl, a request that fails climbs a ladder:
 5. With `browser="on_block"`, a request still blocked after its retries is
    loaded once in Chrome, which has time to pass a challenge. If it gets
    through, the callback gets the page, and the cookies Chrome earned go to
-   the site's HTTP session, so the next requests don't need Chrome.
+   the site's HTTP session, so the next requests don't need Chrome. The
+   blocks it got past were the session it replaced, so they stop counting
+   toward the circuit breaker.
 6. A request still blocked after all that goes to your spider's
    `on_block(request, page)`, which logs it by default and may yield items
    or requests like a callback.

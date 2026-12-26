@@ -159,6 +159,44 @@ def test_on_block_gets_through_in_chrome_and_carries_on_over_http(base):
     assert stats["blocked"] == 2  # the first request's two tries over HTTP
 
 
+def test_a_block_chrome_got_past_doesnt_pause_the_site(base):
+    """The tries a request spent blocked over HTTP were the session Chrome
+    replaced: once it gets through, they don't count toward the circuit
+    breaker, which would otherwise pause a site that now answers."""
+    got = []
+
+    class Guarded(netweir.Spider):
+        async def start(self):
+            yield netweir.Request(base + "/guarded/0", callback=self.first)
+
+        def first(self, page):
+            for n in range(1, 11):
+                yield page.follow(f"/guarded/{n}", callback=self.item)
+
+        def item(self, page):
+            got.append(page.url)
+
+    spider = Guarded()
+    # Four blocks before Chrome, then eleven good answers: 4 in the first
+    # 10 responses is past breaker_ratio=0.3 if the four still counted.
+    spider.settings = netweir.Settings(
+        throttle=False,
+        start_delay=0,
+        obey_robots=False,
+        obey_tdmrep=False,
+        retries=3,
+        backoff_base=0.01,
+        backoff_max=0.05,
+        browser="on_block",
+        browser_engine=ENGINE,
+        breaker_pause=60,
+    )
+    stats = spider.run()
+    assert (stats["blocked"], stats["browser_unblocked"]) == (4, 1)
+    assert stats["breaker_trips"] == 0
+    assert len(got) == 10
+
+
 def test_browser_settings_are_checked():
     with pytest.raises(ValueError, match="browser must be"):
         netweir.Settings(browser="sometimes")
