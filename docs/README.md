@@ -25,7 +25,11 @@
 - [Sessions and cookies](sessions.md): a client's cookies, storage state files, logging in with Chrome and crawling over HTTP, several users in one crawl.
 - [Selecting](selecting.md): CSS, XPath and Beautiful Soup style queries; changing the page; elements like one you found; JMESPath over JSON; structured data, articles, Markdown and chunks for retrieval, prices, dates and the data in scripts.
 - [XML, feeds and CSV](xml.md): XML responses, namespaces, the limits on hostile XML, XMLFeedSpider and CSVFeedSpider.
-- [Crawling](crawling.md): spiders, requests, pipelines, downloading files and images, middlewares, signals, watching a running crawl, exporters and the command line.
+- [Crawling](crawling.md): spiders, requests, sitemaps, running a crawl and being polite, and coming from Scrapy.
+- [Recrawling and archiving](recrawling.md): a cache while you develop, skipping what earlier runs got, and WARC and HAR archives.
+- [Items: pipelines, files and exporters](pipelines.md): pipelines, downloading files and images, and writing items out.
+- [Middlewares, signals and workers](extending.md): downloader and spider middlewares, signals, and callbacks in worker processes.
+- [Checking and watching a crawl](monitoring.md): validating items, checks at the end, and a running crawl's stats.
 - [Declarative spiders](declarative.md): items and rules that run in Rust.
 - [Item loaders](loaders.md): filling items as Scrapy's loaders do, with input and output processors.
 - [Browser](browser.md): drive Chrome for pages that need JavaScript.

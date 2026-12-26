@@ -99,7 +99,7 @@ requests go out through Netweir's browser-identical TLS and HTTP/2. See
 - Settings as dotted paths and numbers: pipelines and middlewares are
   classes or objects in a list.
 - The telnet console: read the stats from the
-  [metrics endpoint](crawling.md#from-outside-a-metrics-endpoint-for-prometheus) instead.
+  [metrics endpoint](monitoring.md#from-outside-a-metrics-endpoint-for-prometheus) instead.
 - Twisted: an errback gets `(request, error)`, not a Twisted failure.
 - `HTTPAUTH_DOMAIN=None`, which sends a login to every site: `http_auth`
   needs a domain.
