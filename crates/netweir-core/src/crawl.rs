@@ -3723,6 +3723,15 @@ async fn browser_fetch(shared: Arc<Shared>, mut q: Queued, permit: OwnedSemaphor
     }
     if let Some(outcome) = &outcome {
         state.stats.browser_fetches += 1;
+        // Chrome got past the block that sent this request here, and its
+        // cookies become the site's session: the blocks were the session it
+        // replaced, so they no longer count toward pausing the site.
+        if q.blocked.is_some()
+            && matches!(outcome, Outcome::Ok)
+            && let Some(h) = state.hosts.get_mut(&q.host)
+        {
+            h.recent.clear();
+        }
         breaker(
             &shared,
             &mut state,
