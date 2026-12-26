@@ -59,6 +59,8 @@
 - [netweir parse](cli-parse.md): run a page through a spider's callback.
 - [netweir version](cli-version.md): Netweir's version.
 
+- [Questions people ask](faq.md): licence, Python versions, browsers, JavaScript, robots.txt, the Cloud, AI keys and security reports.
+
 ## Project
 
 ## Project
