@@ -9,6 +9,7 @@ import json
 import re
 import runpy
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from docs_quotes import QUOTES, Quotes
@@ -72,4 +73,4 @@ def test_the_spider_logs_in_and_reads_every_quote(tmp_path, site):
     assert _cli.main(["crawl", str(tmp_path / "quotes.py"), "-o", str(out)]) == 0
     items = [json.loads(line) for line in out.read_text().splitlines()]
     assert len(items) == QUOTES
-    assert all(i["goodreads"] and "goodreads.com" in i["goodreads"] for i in items)
+    assert all(urlsplit(i["goodreads"] or "").hostname == "goodreads.com" for i in items)
