@@ -722,11 +722,14 @@ async fn back_over_a_pushed_entry_stays_in_the_document() {
         .unwrap();
     page.evaluate("location.hash = 'part'").await.unwrap();
 
-    let r = page.go_back(WaitUntil::Load, SHORT).await.unwrap().unwrap();
+    // These succeed, so they get the default timeout: SHORT is for the
+    // tests that wait for one to run out, and a loaded runner can take
+    // longer than 800 ms to report even a same-document navigation.
+    let r = page.go_back(WaitUntil::Load, None).await.unwrap().unwrap();
     let pushed = format!("{}/pushed", server.url);
     assert_eq!((r.url.as_str(), r.status), (pushed.as_str(), 0));
     assert_eq!(page.url(), pushed);
-    let r = page.go_back(WaitUntil::Load, SHORT).await.unwrap().unwrap();
+    let r = page.go_back(WaitUntil::Load, None).await.unwrap().unwrap();
     let home = format!("{}/", server.url);
     assert_eq!((r.url.as_str(), r.status), (home.as_str(), 0));
     assert_eq!(page.url(), home);
@@ -736,7 +739,7 @@ async fn back_over_a_pushed_entry_stays_in_the_document() {
         "no new document was loaded"
     );
     let r = page
-        .go_forward(WaitUntil::Load, SHORT)
+        .go_forward(WaitUntil::Load, None)
         .await
         .unwrap()
         .unwrap();
