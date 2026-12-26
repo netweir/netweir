@@ -62,6 +62,7 @@
 - [Glossary](glossary.md): the words these docs use with a meaning of their own.
 
 - [Questions people ask](faq.md): licence, Python versions, browsers, JavaScript, robots.txt, the Cloud, AI keys and security reports.
+- [Troubleshooting](troubleshooting.md): what you see, why, and what to do, for the problems people meet first.
 
 ## Project
 
