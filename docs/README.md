@@ -14,6 +14,7 @@
 - [Tutorial: crawl with a checkpoint](tutorial-checkpoints.md): stop a crawl partway and finish it later, every book once.
 - [Tutorial: scrape behind a login](tutorial-login.md): log in through a form, keep the session, and crawl as a logged-in visitor.
 - [Tutorial: scrape a page that needs JavaScript](tutorial-javascript.md): find the data in the page's scripts, or render it in Chrome, and know which to reach for.
+- [Tutorial: run your spider as a service](tutorial-serve.md): schedule the first tutorial's spider as a job, watch it, and fetch its items.
 
 ## Guides
 
