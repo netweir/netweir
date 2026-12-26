@@ -258,3 +258,30 @@ def test_a_resumed_crawl_still_fetches_browser_requests_in_chrome(base, tmp_path
     spider.settings = settings(checkpoint=str(tmp_path / "state"))
     spider.run()
     assert runs == [True, True]
+
+
+def test_the_javascript_tutorials_browser_spider_reads_every_quote(base, tmp_path):
+    """docs/tutorial-javascript.md's quotes_browser.py, run against the local
+    copy of quotes.toscrape.com/js (tests/docs_quotes.py), where a script
+    draws the quotes: Chrome runs it, and the selectors find all 100."""
+    from docs_quotes import QUOTES, Quotes
+    from local_server import serve
+    from test_docs_tutorial_javascript import REAL, files
+
+    from netweir import _cli
+
+    servers = serve(Quotes)
+    site = f"http://127.0.0.1:{servers[0].server_address[1]}/"
+    try:
+        code = files()["quotes_browser.py"].replace(REAL, site)
+        (tmp_path / "quotes.py").write_text(code, encoding="utf-8")
+        out = tmp_path / "quotes.jsonl"
+        args = ["crawl", str(tmp_path / "quotes.py"), "-o", str(out)]
+        assert _cli.main([*args, "-s", f"browser_engine={ENGINE}"]) == 0
+    finally:
+        for s in servers:
+            s.shutdown()
+            s.server_close()
+    items = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert len(items) == QUOTES
+    assert {i["text"] for i in items} == {f"Quote {n}." for n in range(1, QUOTES + 1)}
