@@ -5,6 +5,7 @@
 - [Getting started](getting-started.md): install, fetch a page, write and run a spider.
 - [Trying a page](shell.md): the page Netweir gets, on stdout, in your browser or at a Python prompt.
 - [Projects](project.md): `startproject`, `genspider`, `list`, `parse`, `check` (Scrapy's contracts) and `version`.
+- [Moving from Scrapy](migrate-scrapy.md): one spider ported line by line, what maps to what, and what stays behind.
 
 ## Tutorials
 
