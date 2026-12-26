@@ -323,3 +323,24 @@ def test_the_javascript_tutorials_browser_spider_reads_every_quote(base, tmp_pat
     items = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
     assert len(items) == QUOTES
     assert {i["text"] for i in items} == {f"Quote {n}." for n in range(1, QUOTES + 1)}
+
+
+def test_the_blocks_tutorials_spider_gets_through_with_one_browser_page(base, tmp_path):
+    """docs/tutorial-blocks.md: with browser="on_block", Chrome passes
+    guarded.py's challenge once, and the ten items come over HTTP."""
+    from test_docs_tutorial_blocks import DOC, crawl, guarded_site
+
+    site, servers = guarded_site(tmp_path)
+    try:
+        items, stats = crawl(
+            tmp_path, site, "-s", "browser=on_block", "-s", f"browser_engine={ENGINE}"
+        )
+    finally:
+        for s in servers:
+            s.shutdown()
+            s.server_close()
+    assert sorted(i["name"] for i in items) == sorted(f"Item {n}" for n in range(1, 11))
+    assert (stats["browser_fetches"], stats["browser_unblocked"]) == (1, 1)
+    assert stats["breaker_trips"] == 0
+    text = DOC.read_text(encoding="utf-8")
+    assert "browser_fetches 1, browser_unblocked 1" in text and "items 10" in text

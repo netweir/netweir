@@ -15,6 +15,7 @@
 - [Tutorial: scrape behind a login](tutorial-login.md): log in through a form, keep the session, and crawl as a logged-in visitor.
 - [Tutorial: scrape a page that needs JavaScript](tutorial-javascript.md): find the data in the page's scripts, or render it in Chrome, and know which to reach for.
 - [Tutorial: run your spider as a service](tutorial-serve.md): schedule the first tutorial's spider as a job, watch it, and fetch its items.
+- [Tutorial: get past a block](tutorial-blocks.md): watch a crawl get blocked by a challenge, then let Chrome pass it once for the whole crawl.
 
 ## Guides
 
