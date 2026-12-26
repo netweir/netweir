@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026 James Conway and the Netweir contributors
-"""A local copy of quotes.toscrape.com's login, for the login tutorial's
-tests: 10 pages of 10 quotes (/ and /page/N/), a login form at /login
-with a CSRF token tied to a session cookie, and a Goodreads link on each
-quote that only a logged-in visitor sees, as on the real site."""
+"""A local copy of quotes.toscrape.com, for the tutorials' tests: 10 pages
+of 10 quotes (/ and /page/N/), a login form at /login with a CSRF token
+tied to a session cookie, and a Goodreads link on each quote that only a
+logged-in visitor sees, as on the real site. /js/ and /js/page/N/ are the
+same quotes drawn by a script from a `var data = [...]` in the page, as
+the real site's JavaScript pages are."""
 
+import json
 import secrets
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
@@ -38,6 +41,25 @@ def _page(page: int, logged_in: bool) -> str:
     who = '<a href="/logout">Logout</a>' if logged_in else '<a href="/login">Login</a>'
     return (
         f'<!doctype html><html><body><p>{who}</p>{quotes}<ul class="pager">{nxt}</ul></body></html>'
+    )
+
+
+def _js_page(page: int) -> str:
+    first = (page - 1) * PER_PAGE + 1
+    data = [
+        {"text": f"Quote {n}.", "author": {"name": f"Author {n}"}, "tags": ["t"]}
+        for n in range(first, first + PER_PAGE)
+    ]
+    nxt = f'<li class="next"><a href="/js/page/{page + 1}/">Next</a></li>' if page < PAGES else ""
+    draw = (
+        "for (var i in data) { var d = data[i]; document.write(\"<div class='quote'>"
+        "<span class='text'>\" + d['text'] + \"</span><span>by <small class='author'>\""
+        " + d['author']['name'] + '</small></span></div>'); }"
+    )
+    return (
+        "<!doctype html><html><body><script>\n"
+        f"    var data = {json.dumps(data, indent=4)};\n    {draw}\n</script>"
+        f'<nav><ul class="pager">{nxt}</ul></nav></body></html>'
     )
 
 
@@ -75,6 +97,11 @@ class Quotes(BaseHTTPRequestHandler):
                 '<input type="submit" value="Login"/></form>'
             )
             return self._send(200, f"<!doctype html><html><body>{form}</body></html>", headers)
+        if path == "/js/" or (path.startswith("/js/page/") and path.endswith("/")):
+            n = path.removeprefix("/js/").removeprefix("page/").removesuffix("/") or "1"
+            if n.isdigit() and 1 <= int(n) <= PAGES:
+                return self._send(200, _js_page(int(n)))
+            return self._send(404)
         page = 1 if path == "/" else None
         if path.startswith("/page/") and path.endswith("/"):
             n = path.removeprefix("/page/").removesuffix("/")
