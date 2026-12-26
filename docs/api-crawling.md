@@ -306,13 +306,13 @@ a plain dict to hand to anything else.
 | Member | What it does |
 |---|---|
 | `clear(*args: Any, **kwargs: Any) -> Any` |  |
-| `copy() -> dict[str, Any]` | Return a shallow copy of the dict. |
-| `get(key: str, default: Any = None) -> Any` | Return the value for key if key is in the dictionary, else default. |
+| `copy() -> dict[str, Any]` |  |
+| `get(key: str, default: Any = None) -> Any` |  |
 | `get_stats(spider: Any = None) -> dict[str, Any]` |  |
 | `get_value(key: str, default: Any = None, spider: Any = None) -> Any` |  |
 | `inc_value(key: str, count: Any = 1, start: Any = 0, spider: Any = None) -> None` |  |
-| `items()` | Return a set-like object providing a view on the dict's items. |
-| `keys()` | Return a set-like object providing a view on the dict's keys. |
+| `items()` |  |
+| `keys()` |  |
 | `max_value(key: str, value: Any, spider: Any = None) -> None` |  |
 | `min_value(key: str, value: Any, spider: Any = None) -> None` |  |
 | `pop(*args: Any, **kwargs: Any) -> Any` |  |
@@ -320,7 +320,7 @@ a plain dict to hand to anything else.
 | `set_value(key: str, value: Any, spider: Any = None) -> None` |  |
 | `setdefault(*args: Any, **kwargs: Any) -> Any` |  |
 | `update(*args: Any, **kwargs: Any) -> Any` |  |
-| `values()` | Return an object providing a view on the dict's values. |
+| `values()` |  |
 
 ## `netweir.Checks`
 

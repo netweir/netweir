@@ -193,6 +193,11 @@ def _members(cls: type) -> list[tuple[str, object]]:
         for member, value in vars(klass).items():
             if member.startswith("_") or any(member == seen for seen, _ in out):
                 continue
+            # A built-in type's method (dict.keys on a dict subclass) is
+            # Python's, not Netweir's, and its docstring changes between
+            # Python versions.
+            if getattr(getattr(value, "__objclass__", None), "__module__", "") == "builtins":
+                continue
             if (
                 callable(value)
                 or isinstance(value, (property, staticmethod, classmethod))
@@ -239,7 +244,14 @@ def _entry(name: str) -> list[str]:
                 kind = (
                     "property" if not callable(value) or isinstance(value, property) else "method"
                 )
-                doc = _first_paragraph(inspect.getdoc(getattr(obj, member, None)) or "")
+                # The member's own docstring: inspect.getdoc would borrow an
+                # overridden builtin's (dict.keys), which varies by Python version.
+                own = getattr(
+                    value.__func__ if isinstance(value, (staticmethod, classmethod)) else value,
+                    "__doc__",
+                    None,
+                )
+                doc = _first_paragraph(inspect.cleandoc(own) if isinstance(own, str) else "")
                 shown = (
                     f"`{member}`"
                     if kind == "property"
