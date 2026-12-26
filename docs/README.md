@@ -58,6 +58,7 @@
 - [netweir check](cli-check.md): run the contracts in callbacks' docstrings.
 - [netweir parse](cli-parse.md): run a page through a spider's callback.
 - [netweir version](cli-version.md): Netweir's version.
+- [Troubleshooting](troubleshooting.md): what you see, why, and what to do, for the problems people meet first.
 
 ## Project
 
