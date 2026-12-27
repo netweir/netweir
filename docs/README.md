@@ -74,6 +74,7 @@
 - [netweir version](cli-version.md): Netweir's version.
 - [How Netweir looks like a browser](how-fingerprints-work.md): what a site sees before your request, where each browser profile comes from, and how CI checks it against the real browser.
 - [How a tracked selector finds its element again](how-tracking-works.md): what Netweir remembers, how candidates are scored, and when it returns nothing rather than guess.
+- [How Netweir does HTTP/3 and encrypted ClientHello](how-http3-works.md): when each browser profile moves to HTTP/3, the QUIC stack it runs, and ECH.
 - [Glossary](glossary.md): the words these docs use with a meaning of their own.
 
 - [Questions people ask](faq.md): licence, Python versions, browsers, JavaScript, robots.txt, the Cloud, AI keys and security reports.
