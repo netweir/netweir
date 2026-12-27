@@ -1,0 +1,18 @@
+name: macos
+
+# The macOS jobs of ci.yml, every night and on demand. They aren't in each
+# push's run: GitHub's macOS runners are often too few to pick a job up at
+# all, and a job left waiting turned the run red though nothing failed.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    with:
+      macos: true
