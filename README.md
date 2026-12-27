@@ -135,7 +135,7 @@ Working today:
   each, on disk or in a bucket, in Scrapy's layout and with Scrapy's
   `file_urls` and `image_urls` fields. Images become JPEGs with
   thumbnails. See
-  [docs/crawling.md](docs/crawling.md#downloading-files-and-images).
+  [docs/pipelines.md](docs/pipelines.md#downloading-files-and-images).
 - `netweir serve`: spiders run as jobs you schedule, watch and cancel
   over HTTP, with their logs, items and stats kept, like scrapyd and
   speaking much of its API. See [docs/serve.md](docs/serve.md).
@@ -154,21 +154,21 @@ Working today:
 - Watching a crawl while it runs: a progress line in the log every
   minute, live `spider.stats` with Scrapy's `inc_value` and friends, and
   an optional endpoint Prometheus can scrape. See
-  [docs/crawling.md](docs/crawling.md#watching-a-crawl-as-it-runs).
+  [docs/monitoring.md](docs/monitoring.md#watching-a-crawl-as-it-runs).
 - A download handler for Scrapy, so a Scrapy project can fetch as a
   browser does without moving off Scrapy. See
   [docs/crawling.md](docs/crawling.md#or-keep-scrapy-and-fetch-with-netweir).
 - A response cache for the days you spend writing a spider: run it thirty
   times and the site serves its pages once. See
-  [docs/crawling.md](docs/crawling.md#caching-while-you-develop).
+  [docs/recrawling.md](docs/recrawling.md#caching-while-you-develop).
 - A crawl you run every day can skip the pages whose items it already
   has, as scrapy-deltafetch does, and still read every listing for what's
-  new. The output keeps every run's items, a crash included. See [docs/crawling.md](docs/crawling.md#skipping-what-you-already-have).
+  new. The output keeps every run's items, a crash included. See [docs/recrawling.md](docs/recrawling.md#skipping-what-you-already-have).
 - WARC and HAR files of everything a crawl fetched: the requests as they
   went out, header for header, and the responses, redirect hops and
   robots.txt included; logins are left out. Read them back with warcio, or open them in a
   browser's network panel. See
-  [docs/crawling.md](docs/crawling.md#keeping-what-you-fetched).
+  [docs/recrawling.md](docs/recrawling.md#keeping-what-you-fetched).
 - Declarative spiders, where you describe the item and the links and
   Rust does the rest without running any Python per page.
 - Callbacks in worker processes, for spiders whose own Python is the slow

@@ -101,21 +101,21 @@ a spider's own `http_auth` always wins.
 | Setting | Default | Does |
 |---|---|---|
 | `checkpoint` | `None` | a directory to keep the crawl's state in, so it resumes after a crash. It holds the logins requests were given; on Linux and macOS its files are readable by their owner alone |
-| `cache` | `None` | a directory to keep responses in, so a rerun gets its pages from there rather than the site; see [Crawling](crawling.md#caching-while-you-develop) |
+| `cache` | `None` | a directory to keep responses in, so a rerun gets its pages from there rather than the site; see [Recrawling and archiving](recrawling.md#caching-while-you-develop) |
 | `cache_expiry` | `None` | seconds after which a cached response is fetched again; `None` keeps it for good |
-| `deltafetch` | `None` | a directory to remember, across runs, which requests' pages gave items, so later runs skip them; output files are added to, run after run. See [Crawling](crawling.md#skipping-what-you-already-have) |
+| `deltafetch` | `None` | a directory to remember, across runs, which requests' pages gave items, so later runs skip them; output files are added to, run after run. See [Recrawling and archiving](recrawling.md#skipping-what-you-already-have) |
 | `deltafetch_reset` | `False` | forget every page `deltafetch` remembered, at the start of this run, and start the output files afresh |
-| `warc` | `None` | a file to keep every request the crawl sent and every response it got in, as WARC: a name ending in `.warc.gz` or `.warc`; see [Crawling](crawling.md#keeping-what-you-fetched) |
+| `warc` | `None` | a file to keep every request the crawl sent and every response it got in, as WARC: a name ending in `.warc.gz` or `.warc`; see [Recrawling and archiving](recrawling.md#keeping-what-you-fetched) |
 | `har` | `None` | the same, as a HAR file to open in a browser's network panel |
 | `track_threshold` | `0.75` | how similar an element must be to count as a tracked selector's element |
 | `fail_fast` | `False` | stop the crawl at the first exception in a callback or pipeline |
-| `workers` | `1` | processes to run callbacks in; see [Crawling](crawling.md#callbacks-in-worker-processes) |
+| `workers` | `1` | processes to run callbacks in; see [Middlewares, signals and workers](extending.md#callbacks-in-worker-processes) |
 
 ## Watching
 
 | Setting | Default | Does |
 |---|---|---|
-| `stats_interval` | `60.0` | seconds between progress lines in the log (pages and items so far and per minute, errors, the queue, bytes); `None` for none. See [Crawling](crawling.md#watching-a-crawl-as-it-runs) |
+| `stats_interval` | `60.0` | seconds between progress lines in the log (pages and items so far and per minute, errors, the queue, bytes); `None` for none. See [Checking and watching a crawl](monitoring.md#watching-a-crawl-as-it-runs) |
 | `metrics_port` | `None` | a port to serve the crawl's stats on while it runs, for Prometheus at `/metrics` and as JSON at `/stats.json`; `0` takes a free one and logs it. `None` for no endpoint. A port that's taken stops the crawl before it starts |
 | `metrics_host` | `"127.0.0.1"` | the address the endpoint listens on; anything other than a loopback address lets other machines read the stats, with no password, and logs a warning saying so |
 | `metrics_allowed_hosts` | `()` | with `metrics_host` other than a loopback address, the host names the endpoint may be asked for; a request naming any other (an IP address is always fine) is refused, so a web page can't reach it through DNS rebinding |

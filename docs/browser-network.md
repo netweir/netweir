@@ -170,7 +170,7 @@ await page.goto("https://shop.example/")
 ```
 
 Save the file from Chrome's or Firefox's network panel, or use the one a
-[crawl's `har` setting](crawling.md#keeping-what-you-fetched) writes. A
+[crawl's `har` setting](recrawling.md#keeping-what-you-fetched) writes. A
 request is matched on its method and URL, and on its body when the same URL
 was asked different things. Requests alike get the answers in the order they
 were recorded, and then the last one again.

@@ -119,7 +119,7 @@ curl http://127.0.0.1:6800/schedule.json \
 - `priority=N` puts the job ahead of waiting jobs with a lower number.
 
 When a job ends, its outcome is `finished` (the crawl exited with status
-0), `failed` (it didn't: an exception, or a [check](crawling.md#checks-at-the-end)
+0), `failed` (it didn't: an exception, or a [check](monitoring.md#checks-at-the-end)
 that failed), `cancelled`, or `lost`.
 
 ## Watching and fetching
