@@ -23,7 +23,8 @@
 - [Fetching pages](fetching.md): query strings, logins, redirects, timeouts and certificates.
 - [Forms, logins and APIs](forms.md): POST and other methods, form submission, JSON APIs.
 - [Sessions and cookies](sessions.md): a client's cookies, storage state files, logging in with Chrome and crawling over HTTP, several users in one crawl.
-- [Selecting](selecting.md): CSS, XPath and Beautiful Soup style queries; changing the page; elements like one you found; JMESPath over JSON; structured data, articles, Markdown and chunks for retrieval, prices, dates and the data in scripts.
+- [Selecting](selecting.md): CSS, XPath and Beautiful Soup style queries; changing the page; elements like one you found; JMESPath over JSON.
+- [Reading what a page says](reading.md): structured data, articles as Markdown, prices, dates, and data in scripts.
 - [XML, feeds and CSV](xml.md): XML responses, namespaces, the limits on hostile XML, XMLFeedSpider and CSVFeedSpider.
 - [Crawling](crawling.md): spiders, requests, pipelines, downloading files and images, middlewares, signals, watching a running crawl, exporters and the command line.
 - [Declarative spiders](declarative.md): items and rules that run in Rust.

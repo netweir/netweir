@@ -122,7 +122,7 @@ Try them in this order:
 
 ## Where next
 
-- [Selecting](selecting.md#data-in-scripts) covers `js_data()` and
+- [Reading what a page says](reading.md#data-in-scripts) covers `js_data()` and
   [JMESPath](selecting.md#json) for JSON.
 - [Browser](browser.md) covers clicking, typing, scrolling an endless
   feed, and waiting for what you need.
