@@ -11,6 +11,37 @@ use serde_json::json;
 const SHORT: Option<Duration> = Some(Duration::from_millis(800));
 
 #[tokio::test]
+async fn the_pages_url_keeps_the_fragment_it_was_loaded_with() {
+    let Some(browser) = browser().await else {
+        return;
+    };
+    let server = serve(vec![
+        ("/", html("<h1 id=part>Part</h1>")),
+        ("/other", html("<p>Other</p>")),
+    ]);
+    let page = browser.new_page().await.unwrap();
+    // Chrome reports a document's URL and its fragment apart; the page's
+    // URL is both, as location.href is.
+    page.goto(&format!("{}/#part", server.url), WaitUntil::Load, None)
+        .await
+        .unwrap();
+    assert_eq!(page.url(), format!("{}/#part", server.url));
+    // A script sending the page to another document with a fragment, once
+    // it has loaded (one that redirects while loading aborts goto in
+    // Firefox).
+    page.goto(&format!("{}/other", server.url), WaitUntil::Load, None)
+        .await
+        .unwrap();
+    page.evaluate("setTimeout(() => location.href = '/#part', 0)")
+        .await
+        .unwrap();
+    page.wait_for("#part", "attached", None).await.unwrap();
+    let href = page.evaluate("location.href").await.unwrap();
+    assert_eq!(json!(page.url()), href);
+    browser.close().await.unwrap();
+}
+
+#[tokio::test]
 async fn goto_reports_the_documents_status_headers_and_final_url() {
     let Some(browser) = browser().await else {
         return;

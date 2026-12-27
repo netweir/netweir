@@ -464,7 +464,9 @@ impl State {
                 );
                 let frame = &p["frame"];
                 self.frame = str_of(frame, "id");
-                self.url = str_of(frame, "url");
+                // Chrome sends the document's URL without its fragment, and
+                // the fragment (with its `#`) apart.
+                self.url = str_of(frame, "url") + &str_of(frame, "urlFragment");
                 self.loader = str_of(frame, "loaderId");
                 self.navigations += 1;
                 self.within = false;
