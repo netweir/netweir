@@ -1361,9 +1361,15 @@ async fn early_data_turned_down_goes_again_at_once() {
     // QuicSentPacketManager::MarkZeroRttPacketsForRetransmission), so the
     // request goes again as soon as the 1-RTT keys are in, as Firefox's
     // does once connected. Waiting for loss detection instead costs at
-    // least a probe timeout more, here over 100 ms.
-    let chrome = turned_down_in(PROFILE).await;
-    let firefox = turned_down_in("firefox-160-macos").await;
+    // least a probe timeout more, here over 100 ms. Each side's best of
+    // three: a busy runner (macOS under Rosetta, once) can add more than
+    // the margin to one run, while the probe timeout is in every run.
+    let mut chrome = Duration::MAX;
+    let mut firefox = Duration::MAX;
+    for _ in 0..3 {
+        chrome = chrome.min(turned_down_in(PROFILE).await);
+        firefox = firefox.min(turned_down_in("firefox-160-macos").await);
+    }
     assert!(
         chrome < firefox + Duration::from_millis(50),
         "Chrome took {chrome:?}, Firefox {firefox:?}"
