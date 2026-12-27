@@ -78,7 +78,7 @@ Working today:
   HTTP and numeric dates, month names in seven languages and `3 days
   ago`; `page.js_data("__INITIAL_STATE__")` reads the JavaScript objects
   pages keep their data in. All three work as `into=` in an item. See
-  [docs/selecting.md](docs/selecting.md#prices-dates-and-data-in-scripts).
+  [docs/reading.md](docs/reading.md#prices-dates-and-data-in-scripts).
 - Item loaders, as Scrapy's: `add_css()`, `add_xpath()`, `add_jmes()`,
   `MapCompose`, `TakeFirst` and the rest, into dicts, dataclasses, attrs
   classes or Scrapy Items. Change the imports and your loaders carry
@@ -90,14 +90,14 @@ Working today:
   image and text, and `page.markdown()` writes the page or just its
   content as Markdown, tables and code blocks included. All in Rust, in a
   few milliseconds on a 1 MB page. See
-  [docs/selecting.md](docs/selecting.md#reading-an-article-and-markdown).
+  [docs/reading.md](docs/reading.md#reading-an-article-and-markdown).
 - Chunks for RAG: `page.chunks()` cuts the content's Markdown at its
   headings into pieces sized for an embedding model, keeps code blocks
   and tables whole where they fit, and gives each chunk its heading path
   and an id that stays the same from crawl to crawl. `to_langchain()` and
   `to_llamaindex()` hand them on, and `netweir crawl docs --url URL -o
   docs.jsonl` chunks a whole docs site. See
-  [docs/selecting.md](docs/selecting.md#chunks-for-retrieval).
+  [docs/reading.md](docs/reading.md#chunks-for-retrieval).
 - For AI agents: `netweir mcp` is an MCP server. Add it to Claude Code,
   Claude Desktop or Cursor and the agent can fetch pages as Chrome would
   and read them as Markdown, chunks, or products, jobs and articles as

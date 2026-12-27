@@ -250,7 +250,7 @@ it sooner: `-s max_pages=500`, `-s max_items=1000`, `-s max_depth=4`.
 
 `netweir crawl docs --url https://example.com/docs/ -o docs.jsonl` is the
 one for retrieval: a line per page with its URL, its title and its main
-content in chunks (see [chunks](selecting.md#chunks-for-retrieval)). It
+content in chunks (see [chunks](reading.md#chunks-for-retrieval)). It
 follows every link under the start URL's path, `/docs` or `/docs/`, so it
 reads the docs and not the blog beside them. A start URL naming a file,
 such as `/docs/index.html`, stays under its directory. `--strategy full` takes the whole site, and
@@ -282,7 +282,7 @@ the rules reach that reads as a product.
 The readers behind the fields work on any text:
 `netweir.parse_gtin`, `netweir.parse_rating`, `netweir.parse_availability`
 and `netweir.parse_salary`, beside `parse_price` and `parse_date`. See
-[Selecting](selecting.md#codes-ratings-stock-and-salaries).
+[Reading what a page says](reading.md#codes-ratings-stock-and-salaries).
 
 ## Pages without structured data
 
