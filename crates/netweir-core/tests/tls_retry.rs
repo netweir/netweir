@@ -51,7 +51,15 @@ type Hellos = Arc<Mutex<Vec<Vec<u8>>>>;
 /// writes it down, and does with the connection what `then` says for its
 /// number (from 0).
 async fn front(then: impl Fn(usize) -> Then + Send + 'static) -> (u16, Hellos) {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    front_at(0, then).await.unwrap()
+}
+
+/// `front`, on `port` (0 for any).
+async fn front_at(
+    port: u16,
+    then: impl Fn(usize) -> Then + Send + 'static,
+) -> std::io::Result<(u16, Hellos)> {
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let port = listener.local_addr().unwrap().port();
     let hellos: Hellos = Arc::default();
     let seen = hellos.clone();
@@ -100,7 +108,7 @@ async fn front(then: impl Fn(usize) -> Then + Send + 'static) -> (u16, Hellos) {
             }
         }
     });
-    (port, hellos)
+    Ok((port, hellos))
 }
 
 /// A ClientHello's extension types, in order.
@@ -411,17 +419,20 @@ async fn after_fast_fallback(
     then: Then,
     connections: usize,
 ) -> (Vec<Vec<u8>>, Vec<usize>, Duration) {
-    // The silent QUIC socket takes the front's port number, made again if
-    // that's taken for UDP: on Windows a free TCP port can sit in a run of
-    // ports reserved for UDP, and the bind is refused (WSAEACCES).
+    // The silent QUIC socket and the front share a port number. UDP picks
+    // it, then the front takes it for TCP, tried again if that's taken: on
+    // Windows whole runs of ports are reserved for UDP (WSAEACCES), so
+    // picking the TCP port first and walking on from it could miss every
+    // time, as it once did in 100 tries.
     let (port, hellos, quiet) = 'free: {
         for _ in 0..100 {
-            let (port, hellos) = front(move |_| then).await;
-            if let Ok(quiet) = std::net::UdpSocket::bind(("127.0.0.1", port)) {
+            let quiet = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+            let port = quiet.local_addr().unwrap().port();
+            if let Ok((port, hellos)) = front_at(port, move |_| then).await {
                 break 'free (port, hellos, quiet);
             }
         }
-        panic!("no port was free for both TCP and UDP in 100 tries");
+        panic!("no port was free for both UDP and TCP in 100 tries");
     };
     quiet.set_nonblocking(true).unwrap();
     let params = [
