@@ -7,6 +7,16 @@ on:
   # The merge queue's run, on the pull request merged onto the latest main.
   merge_group:
   workflow_dispatch:
+  # macos.yml runs this every night with macos: true, which runs only the
+  # macOS jobs. GitHub's macOS runners are often too few to pick a job up
+  # at all ("not acquired by Runner of type hosted even after multiple
+  # attempts"), and a job left waiting two hours and cancelled turned main
+  # and pull requests red though nothing failed.
+  workflow_call:
+    inputs:
+      macos:
+        type: boolean
+        default: false
 
 # A new push to a pull request ends the run on its old commit, which
 # otherwise held the few macOS runners for an hour. Runs on main all
@@ -23,6 +33,7 @@ env:
 
 jobs:
   lint:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -56,6 +67,7 @@ jobs:
   # request's commits and description, and in the merge queue the commit
   # that will land.
   attribution:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -87,6 +99,7 @@ jobs:
           exit "$bad"
 
   advisories:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -102,6 +115,7 @@ jobs:
   # Cargo.toml): a dependency that needs a newer one fails here, not on
   # a user's machine.
   msrv:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -119,12 +133,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
         python: ["3.11", "3.14", "3.14t"]
-        # The free plan runs five macOS jobs at once, and each run wanted
-        # five, so a pull request (or the merge queue) tests macOS on 3.14
-        # alone. Every push to main runs all three there.
-        exclude: ${{ github.event_name != 'push' && fromJSON('[{"os":"macos-latest","python":"3.11"},{"os":"macos-latest","python":"3.14t"}]') || fromJSON('[]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
@@ -264,22 +274,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            chrome: /usr/bin/google-chrome
-          - os: macos-latest
-            chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-            args: --disable-gpu
-          - os: windows-latest
-            chrome: C:\Program Files\Google\Chrome\Application\chrome.exe
-            args: --disable-features=TcpPortRandomizationWin
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
       NETWEIR_REQUIRE_CHROME: "1"
-      NETWEIR_CHROME: ${{ matrix.chrome }}
+      NETWEIR_CHROME: >-
+        ${{ matrix.os == 'macos-latest' && '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+        || matrix.os == 'windows-latest' && 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        || '/usr/bin/google-chrome' }}
       # As in the test job above.
-      NETWEIR_CHROME_ARGS: ${{ matrix.args }}
+      NETWEIR_CHROME_ARGS: >-
+        ${{ matrix.os == 'macos-latest' && '--disable-gpu'
+        || matrix.os == 'windows-latest' && '--disable-features=TcpPortRandomizationWin' || '' }}
       RUSTFLAGS: --cfg pyo3_disable_reference_pool
     steps:
       # As in the test job above.
@@ -322,12 +329,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, release: --release }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, release: --release }
-          - { os: macos-latest, target: aarch64-apple-darwin }
-          - { os: macos-latest, target: x86_64-apple-darwin }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+        include: ${{ fromJSON(inputs.macos && '[{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"macos-latest","target":"x86_64-apple-darwin"}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","release":"--release"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu","release":"--release"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -411,7 +413,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -442,6 +444,7 @@ jobs:
         timeout-minutes: 15
 
   bench:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
