@@ -29,6 +29,8 @@
 - [Declarative spiders](declarative.md): items and rules that run in Rust.
 - [Item loaders](loaders.md): filling items as Scrapy's loaders do, with input and output processors.
 - [Browser](browser.md): drive Chrome for pages that need JavaScript.
+- [Forms, frames, dialogs and downloads](browser-interaction.md): scrolling endless feeds, filling forms, frames, dialogs, popups and downloads in the browser.
+- [A page's requests: watching, blocking and tracing](browser-network.md): what a page fetched, blocking and changing its requests, HAR replay and tracing.
 - [Steps](steps.md): clicks, typing, scrolling and waits a request does in Chrome before its callback, as data; coming from Zyte API, scrapy-playwright, Scrapling or Crawlee.
 - [A page's environment](environment.md): viewport, screen, phones, language, time zone, location, permissions and the rest, the same everywhere a site looks.
 - [Self-healing](self-healing.md): blocks, checkpoints, tracked selectors and repair proposals.
